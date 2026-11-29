@@ -10,35 +10,35 @@
   :root {
     color-scheme: dark;
 
-    /* Cyber Dark base */
-    --background: 222 47% 7%;
-    --foreground: 210 40% 98%;
+    /* Graphite Notes default base */
+    --background: 240 6% 9%;
+    --foreground: 240 8% 92%;
 
-    --card: 222 40% 10%;
-    --card-foreground: 210 40% 98%;
+    --card: 240 6% 12%;
+    --card-foreground: 240 8% 92%;
 
-    --popover: 222 40% 9%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 240 6% 11%;
+    --popover-foreground: 240 8% 92%;
 
-    /* Precision Cyan */
-    --primary: 186 100% 45%;
-    --primary-foreground: 222 47% 7%;
+    /* Slate Blue accent */
+    --primary: 215 65% 62%;
+    --primary-foreground: 240 10% 8%;
 
-    --secondary: 222 30% 15%;
-    --secondary-foreground: 210 40% 96%;
+    --secondary: 240 5% 17%;
+    --secondary-foreground: 240 8% 90%;
 
-    --muted: 222 30% 13%;
-    --muted-foreground: 215 20% 65%;
+    --muted: 240 5% 15%;
+    --muted-foreground: 240 5% 58%;
 
-    --accent: 186 100% 18%;
-    --accent-foreground: 186 100% 90%;
+    --accent: 240 6% 19%;
+    --accent-foreground: 240 8% 94%;
 
-    --destructive: 0 84% 60%;
+    --destructive: 0 68% 58%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 222 25% 18%;
-    --input: 222 25% 18%;
-    --ring: 186 100% 45%;
+    --border: 240 5% 20%;
+    --input: 240 5% 16%;
+    --ring: 215 65% 62%;
 
     --radius: 0.65rem;
   }
@@ -121,13 +121,8 @@
     background-image: var(--skin-pattern-image);
     background-size: var(--skin-pattern-size, 56px 56px);
     background-repeat: repeat;
-    opacity: 0.18;
+    opacity: var(--panel-pattern-opacity, 0.18);
     z-index: -1;
-  }
-
-  :root:not(.dark) .panel-glass::after,
-  [data-theme='precision-light'] .panel-glass::after {
-    opacity: 0.15;
   }
 
   .popover-glass {
@@ -154,7 +149,7 @@
     background-image: var(--skin-pattern-image);
     background-size: var(--skin-pattern-size, 56px 56px);
     background-repeat: repeat;
-    opacity: 0.12;
+    opacity: calc(var(--panel-pattern-opacity, 0.18) * 0.67);
     z-index: -1;
   }
 
@@ -173,7 +168,7 @@
     background-image: var(--skin-pattern-image);
     background-size: var(--skin-pattern-size, 56px 56px);
     background-repeat: repeat;
-    opacity: 0.14;
+    opacity: calc(var(--panel-pattern-opacity, 0.18) * 0.78);
     z-index: -1;
   }
 
@@ -207,7 +202,7 @@
     background-image: var(--skin-pattern-image);
     background-size: var(--skin-pattern-size, 56px 56px);
     background-repeat: repeat;
-    opacity: 0.14;
+    opacity: calc(var(--panel-pattern-opacity, 0.18) * 0.78);
     z-index: -1;
   }
 
@@ -353,6 +348,14 @@
   .animate-petal-breeze {
     animation: petal-breeze 18s ease-in-out infinite alternate;
   }
+
+  .animate-mist-drift {
+    animation: mist-drift 26s ease-in-out infinite alternate;
+  }
+
+  .animate-rain-fall {
+    animation: rain-fall 4.5s linear infinite;
+  }
 }
 
 /* Light-mode high-contrast overrides for warm pastel / daylight readability */
@@ -404,6 +407,38 @@
   }
   100% {
     transform: translate3d(18px, -16px, 0) rotate(8deg);
+  }
+}
+
+@keyframes mist-drift {
+  0% {
+    transform: translate3d(-4%, 2%, 0) scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(3%, -2%, 0) scale(1.04);
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate3d(6%, 1%, 0) scale(0.98);
+    opacity: 0.5;
+  }
+}
+
+@keyframes rain-fall {
+  0% {
+    transform: translate3d(8px, -18vh, 0) rotate(16deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.45;
+  }
+  85% {
+    opacity: 0.4;
+  }
+  100% {
+    transform: translate3d(-28px, 110vh, 0) rotate(16deg);
+    opacity: 0;
   }
 }
 

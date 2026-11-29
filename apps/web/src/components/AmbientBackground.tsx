@@ -42,9 +42,23 @@ const BOTANICAL_LEAVES = [
   { id: 4, left: '80%', top: '68%', size: 130, delay: '1.3s' },
 ];
 
+const RAIN_STREAKS = [
+  { id: 1, left: '9%', height: 52, delay: '0s', duration: '3.8s' },
+  { id: 2, left: '19%', height: 68, delay: '1.1s', duration: '4.3s' },
+  { id: 3, left: '28%', height: 44, delay: '2.4s', duration: '3.6s' },
+  { id: 4, left: '39%', height: 74, delay: '0.6s', duration: '4.7s' },
+  { id: 5, left: '49%', height: 56, delay: '1.9s', duration: '4.1s' },
+  { id: 6, left: '58%', height: 64, delay: '3.1s', duration: '4.5s' },
+  { id: 7, left: '67%', height: 48, delay: '0.4s', duration: '3.9s' },
+  { id: 8, left: '76%', height: 70, delay: '2.2s', duration: '4.6s' },
+  { id: 9, left: '84%', height: 54, delay: '1.4s', duration: '4.0s' },
+  { id: 10, left: '93%', height: 60, delay: '2.9s', duration: '4.4s' },
+];
+
 /**
  * Spatial ambient canvas — renders injectable pattern tiles alongside archetype-specific
- * motion atmospheres (`aurora-stars`, `cyber-scan`, `pastel-breeze`, `punk-shards`, `deco-shimmer`).
+ * motion atmospheres (`notes-calm`, `aurora-stars`, `cyber-scan`, `pastel-breeze`,
+ * `punk-shards`, `deco-shimmer`, `fantasy-embers`, `horror-mist`, `rain-drift`, `abyss-current`).
  */
 export function AmbientBackground() {
   const { skin, pattern } = useSkin();
@@ -57,6 +71,21 @@ export function AmbientBackground() {
   );
 
   const backdropStyle = useMemo(() => {
+    if (motion === 'notes-calm') {
+      return `radial-gradient(ellipse 85% 60% at 50% 0%, hsl(var(--primary) / ${isLight ? '0.07' : '0.05'}), transparent 62%), hsl(var(--background))`;
+    }
+    if (motion === 'fantasy-embers') {
+      return `radial-gradient(ellipse 75% 55% at 50% 0%, hsl(var(--primary) / 0.16), transparent 65%), radial-gradient(ellipse 70% 55% at 85% 95%, hsl(var(--ring) / 0.14), transparent 64%), hsl(var(--background))`;
+    }
+    if (motion === 'horror-mist') {
+      return `radial-gradient(ellipse 85% 55% at 50% 108%, hsl(var(--primary) / 0.15), transparent 62%), radial-gradient(circle at 50% 50%, transparent 45%, rgb(0 0 0 / 0.55) 100%), hsl(var(--background))`;
+    }
+    if (motion === 'rain-drift') {
+      return `radial-gradient(circle at 84% 12%, hsl(var(--primary) / 0.14), transparent 48%), radial-gradient(ellipse 80% 60% at 20% 95%, hsl(var(--ring) / 0.12), transparent 60%), hsl(var(--background))`;
+    }
+    if (motion === 'abyss-current') {
+      return `radial-gradient(ellipse 90% 65% at 50% 105%, hsl(var(--primary) / 0.18), transparent 64%), radial-gradient(ellipse 70% 50% at 15% 15%, hsl(var(--accent) / 0.22), transparent 60%), hsl(var(--background))`;
+    }
     if (motion === 'pastel-breeze') {
       return `radial-gradient(ellipse 85% 65% at 15% 10%, hsl(var(--primary) / 0.16), transparent 62%), radial-gradient(ellipse 75% 60% at 88% 88%, hsl(var(--ring) / 0.15), transparent 64%), hsl(var(--background))`;
     }
@@ -86,15 +115,17 @@ export function AmbientBackground() {
           backgroundImage: patternUrl,
           backgroundSize: pattern.size,
           maskImage:
-            motion === 'pastel-breeze' || motion === 'punk-shards'
+            motion === 'pastel-breeze' || motion === 'punk-shards' || motion === 'notes-calm'
               ? undefined
               : 'radial-gradient(ellipse 110% 105% at 50% 50%, rgba(0,0,0,1) 55%, rgba(0,0,0,0.65) 100%)',
           WebkitMaskImage:
-            motion === 'pastel-breeze' || motion === 'punk-shards'
+            motion === 'pastel-breeze' || motion === 'punk-shards' || motion === 'notes-calm'
               ? undefined
               : 'radial-gradient(ellipse 110% 105% at 50% 50%, rgba(0,0,0,1) 55%, rgba(0,0,0,0.65) 100%)',
         }}
       />
+
+      {/* Archetype Motion 0: Notes Calm (Minimal & Historical Folio) — serene distraction-free surface */}
 
       {/* Archetype Motion 1: Aurora Stars (Cosmic Glass) */}
       {motion === 'aurora-stars' && (
@@ -238,6 +269,113 @@ export function AmbientBackground() {
           </svg>
           <div className="absolute inset-4 border border-primary/30 pointer-events-none" />
           <div className="absolute inset-6 border border-primary/18 pointer-events-none" />
+        </>
+      )}
+
+      {/* Archetype Motion 6: Fantasy Embers (High Fantasy) */}
+      {motion === 'fantasy-embers' && (
+        <>
+          <div className="absolute inset-3 rounded-xl border border-primary/20 pointer-events-none" />
+          {PARTICLES.slice(0, 8).map((p) => (
+            <span
+              key={p.id}
+              className="animate-float-up absolute rounded-full opacity-55"
+              style={{
+                left: p.left,
+                top: p.top,
+                width: `${p.size}px`,
+                height: `${p.size}px`,
+                backgroundColor: `hsl(var(--primary))`,
+                boxShadow: `0 0 ${p.size * 3}px hsl(var(--primary) / 0.55)`,
+                animationDelay: p.delay,
+                animationDuration: p.duration,
+              }}
+            />
+          ))}
+        </>
+      )}
+
+      {/* Archetype Motion 7: Horror Mist (Gothic Horror) */}
+      {motion === 'horror-mist' && (
+        <>
+          <div
+            className="animate-mist-drift absolute -bottom-24 -left-16 h-72 w-[125%] rounded-full blur-3xl pointer-events-none"
+            style={{
+              background:
+                'radial-gradient(ellipse at center, hsl(var(--primary) / 0.16) 0%, hsl(var(--muted) / 0.25) 45%, transparent 75%)',
+            }}
+          />
+          <div
+            className="animate-mist-drift absolute -top-28 -right-16 h-64 w-[115%] rounded-full blur-3xl pointer-events-none"
+            style={{
+              background:
+                'radial-gradient(ellipse at center, hsl(var(--muted) / 0.22) 0%, transparent 70%)',
+              animationDelay: '6s',
+            }}
+          />
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background:
+                'radial-gradient(circle at 50% 50%, transparent 55%, rgb(0 0 0 / 0.5) 100%)',
+            }}
+          />
+        </>
+      )}
+
+      {/* Archetype Motion 8: Rain Drift (Mystery & Thriller) */}
+      {motion === 'rain-drift' && (
+        <>
+          <div
+            className="absolute -top-24 right-8 h-80 w-80 rounded-full blur-3xl pointer-events-none"
+            style={{
+              background:
+                'radial-gradient(circle, hsl(var(--primary) / 0.16) 0%, transparent 70%)',
+            }}
+          />
+          {RAIN_STREAKS.map((drop) => (
+            <span
+              key={drop.id}
+              className="animate-rain-fall absolute top-0 w-px pointer-events-none"
+              style={{
+                left: drop.left,
+                height: `${drop.height}px`,
+                background:
+                  'linear-gradient(180deg, transparent 0%, hsl(var(--ring) / 0.35) 75%, hsl(var(--foreground) / 0.28) 100%)',
+                animationDelay: drop.delay,
+                animationDuration: drop.duration,
+              }}
+            />
+          ))}
+        </>
+      )}
+
+      {/* Archetype Motion 9: Abyss Current (Eldritch & Sea) */}
+      {motion === 'abyss-current' && (
+        <>
+          <div
+            className="animate-aurora-slow absolute -bottom-36 left-1/4 h-[30rem] w-[36rem] rounded-full blur-3xl opacity-55 pointer-events-none"
+            style={{
+              background:
+                'radial-gradient(circle, hsl(var(--primary) / 0.24) 0%, hsl(var(--accent) / 0.28) 45%, transparent 74%)',
+            }}
+          />
+          {PARTICLES.slice(0, 6).map((p) => (
+            <span
+              key={p.id}
+              className="animate-float-up absolute rounded-full opacity-45"
+              style={{
+                left: p.left,
+                top: p.top,
+                width: `${p.size}px`,
+                height: `${p.size}px`,
+                backgroundColor: `hsl(var(--primary))`,
+                boxShadow: `0 0 ${p.size * 2.5}px hsl(var(--primary) / 0.55)`,
+                animationDelay: p.delay,
+                animationDuration: p.duration,
+              }}
+            />
+          ))}
         </>
       )}
 

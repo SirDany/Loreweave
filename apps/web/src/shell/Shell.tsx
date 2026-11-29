@@ -1414,64 +1414,81 @@ function ThemeDropdownMenu() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full mt-2 w-80 rounded-2xl popover-glass p-2.5 shadow-2xl z-[70] animate-modal-pop space-y-2.5"
+          className="absolute right-0 top-full mt-2 w-80 max-h-[min(75vh,34rem)] overflow-y-auto scrollbar-ember rounded-2xl popover-glass p-2.5 shadow-2xl z-[70] animate-modal-pop space-y-2.5"
         >
-          <div className="space-y-1">
-            <div className="px-1.5 py-0.5 label-rune">Theme Archetype</div>
-            {available.map((s) => {
-              const active = s.id === skin.id;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setSkinId(s.id);
-                    setOpen(false);
-                  }}
-                  className={cn(
-                    'w-full flex items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left transition-all interactive-lift',
-                    active
-                      ? 'active-theme-pill font-semibold'
-                      : 'border-transparent hover:bg-muted/50 text-foreground/85',
-                  )}
-                >
-                  <div className="flex h-7 w-10 shrink-0 overflow-hidden rounded-lg border border-border/80 shadow-inner">
-                    <div
-                      className="flex-1"
-                      style={{ background: `hsl(${s.tokens.background})` }}
-                    />
-                    <div
-                      className="flex-1"
-                      style={{ background: `hsl(${s.tokens.primary})` }}
-                    />
-                    <div
-                      className="flex-1"
-                      style={{ background: `hsl(${s.tokens.ring})` }}
-                    />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-1.5 text-xs">
-                      <span className="truncate">{s.name}</span>
-                      <span
-                        className={cn(
-                          'rounded px-1.5 py-[1px] font-mono text-[9px] shrink-0 border',
-                          active
-                            ? 'border-current/35 bg-background/15'
-                            : 'border-border/70 bg-background/50 text-muted-foreground',
-                        )}
-                      >
-                        {s.archetype}
-                      </span>
-                    </div>
-                    <div className="text-[10px] opacity-75 truncate mt-0.5">
-                      {s.description}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+          {(
+            [
+              { key: 'minimal', label: 'Minimal & Focus' },
+              { key: 'genre', label: 'Genre & Atmosphere' },
+              { key: 'vibrant', label: 'Vibrant & Stylized' },
+              { key: 'custom', label: 'Custom' },
+            ] as const
+          ).map((section) => {
+            const items = available.filter((s) =>
+              section.key === 'custom'
+                ? !s.category
+                : s.category === section.key,
+            );
+            if (items.length === 0) return null;
+            return (
+              <div key={section.key} className="space-y-1">
+                <div className="px-1.5 py-0.5 label-rune">{section.label}</div>
+                {items.map((s) => {
+                  const active = s.id === skin.id;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setSkinId(s.id);
+                        setOpen(false);
+                      }}
+                      className={cn(
+                        'w-full flex items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left transition-all interactive-lift',
+                        active
+                          ? 'active-theme-pill font-semibold'
+                          : 'border-transparent hover:bg-muted/50 text-foreground/85',
+                      )}
+                    >
+                      <div className="flex h-7 w-10 shrink-0 overflow-hidden rounded-lg border border-border/80 shadow-inner">
+                        <div
+                          className="flex-1"
+                          style={{ background: `hsl(${s.tokens.background})` }}
+                        />
+                        <div
+                          className="flex-1"
+                          style={{ background: `hsl(${s.tokens.primary})` }}
+                        />
+                        <div
+                          className="flex-1"
+                          style={{ background: `hsl(${s.tokens.ring})` }}
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-1.5 text-xs">
+                          <span className="truncate">{s.name}</span>
+                          <span
+                            className={cn(
+                              'rounded px-1.5 py-[1px] font-mono text-[9px] shrink-0 border',
+                              active
+                                ? 'border-current/35 bg-background/15'
+                                : 'border-border/70 bg-background/50 text-muted-foreground',
+                            )}
+                          >
+                            {s.archetype}
+                          </span>
+                        </div>
+                        <div className="text-[10px] opacity-75 truncate mt-0.5">
+                          {s.description}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

@@ -80,9 +80,19 @@ function getAudioContext(): AudioContext | null {
   }
 }
 
-export type SoundProfileId = 'ethereal' | 'cyber' | 'organic' | 'punk' | 'noir';
+export type SoundProfileId =
+  | 'minimal'
+  | 'ethereal'
+  | 'cyber'
+  | 'organic'
+  | 'punk'
+  | 'noir'
+  | 'fantasy'
+  | 'horror'
+  | 'mystery'
+  | 'abyssal';
 
-let currentProfile: SoundProfileId = 'ethereal';
+let currentProfile: SoundProfileId = 'minimal';
 
 export function setSoundProfile(profile: SoundProfileId): void {
   currentProfile = profile;
@@ -109,6 +119,71 @@ export function playHover(): void {
     const t = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
+
+    if (currentProfile === 'minimal') {
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(850, t);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520, t);
+      osc.frequency.exponentialRampToValueAtTime(320, t + 0.01);
+      gain.gain.setValueAtTime(0.008, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.01);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.012);
+      return;
+    }
+
+    if (currentProfile === 'fantasy') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, t);
+      gain.gain.setValueAtTime(0.011, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.014);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.016);
+      return;
+    }
+
+    if (currentProfile === 'horror') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(195, t);
+      gain.gain.setValueAtTime(0.011, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.02);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.022);
+      return;
+    }
+
+    if (currentProfile === 'mystery') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(370, t);
+      gain.gain.setValueAtTime(0.01, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.016);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.018);
+      return;
+    }
+
+    if (currentProfile === 'abyssal') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(260, t);
+      gain.gain.setValueAtTime(0.01, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.018);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.02);
+      return;
+    }
 
     if (currentProfile === 'organic') {
       const filter = ctx.createBiquadFilter();
@@ -192,6 +267,75 @@ export function playClick(): void {
     const t = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
+
+    if (currentProfile === 'minimal') {
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(900, t);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(480, t);
+      osc.frequency.exponentialRampToValueAtTime(210, t + 0.016);
+      gain.gain.setValueAtTime(0.022, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.016);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.018);
+      return;
+    }
+
+    if (currentProfile === 'fantasy') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520, t);
+      osc.frequency.exponentialRampToValueAtTime(290, t + 0.026);
+      gain.gain.setValueAtTime(0.032, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.026);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.03);
+      return;
+    }
+
+    if (currentProfile === 'horror') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(165, t);
+      osc.frequency.exponentialRampToValueAtTime(88, t + 0.032);
+      gain.gain.setValueAtTime(0.032, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.032);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.035);
+      return;
+    }
+
+    if (currentProfile === 'mystery') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(320, t);
+      osc.frequency.exponentialRampToValueAtTime(180, t + 0.024);
+      gain.gain.setValueAtTime(0.028, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.024);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.028);
+      return;
+    }
+
+    if (currentProfile === 'abyssal') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(280, t);
+      osc.frequency.exponentialRampToValueAtTime(160, t + 0.03);
+      gain.gain.setValueAtTime(0.028, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.033);
+      return;
+    }
 
     if (currentProfile === 'organic') {
       const filter = ctx.createBiquadFilter();
@@ -279,11 +423,16 @@ export function playSwitch(): void {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     const pairs: Record<SoundProfileId, [number, number, OscillatorType]> = {
+      minimal: [392, 523.25, 'sine'],
       ethereal: [587.33, 880, 'sine'],
       cyber: [520, 780, 'sine'],
       organic: [293.66, 440, 'triangle'],
       punk: [220, 329.63, 'square'],
       noir: [261.63, 392, 'sine'],
+      fantasy: [329.63, 493.88, 'triangle'],
+      horror: [146.83, 155.56, 'sine'],
+      mystery: [246.94, 369.99, 'sine'],
+      abyssal: [196, 293.66, 'sine'],
     };
     const [f1, f2, type] = pairs[currentProfile];
     osc.type = type;
@@ -301,7 +450,7 @@ export function playSwitch(): void {
       filter.connect(gain);
     } else {
       gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.linearRampToValueAtTime(0.03, t + 0.008);
+      gain.gain.linearRampToValueAtTime(currentProfile === 'minimal' ? 0.018 : 0.03, t + 0.008);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.065);
       osc.connect(gain);
     }
@@ -327,11 +476,16 @@ export function playRadialTick(stepIndex: number, totalSteps = 9): void {
   try {
     const t = ctx.currentTime;
     const scales: Record<SoundProfileId, number[]> = {
+      minimal: [293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0],
       ethereal: [392.0, 440.0, 493.88, 587.33, 659.25, 783.99, 880.0, 987.77, 1174.66],
       cyber: [440, 523.25, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5, 1567.98],
       organic: [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99],
       punk: [164.81, 196.0, 220.0, 246.94, 293.66, 329.63, 392.0, 440.0, 493.88],
       noir: [220.0, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25],
+      fantasy: [293.66, 329.63, 349.23, 440.0, 493.88, 587.33, 659.25, 698.46, 880.0],
+      horror: [130.81, 138.59, 164.81, 174.61, 196.0, 207.65, 246.94, 261.63, 277.18],
+      mystery: [220.0, 261.63, 293.66, 329.63, 392.0, 440.0, 493.88, 523.25, 587.33],
+      abyssal: [146.83, 196.0, 220.0, 293.66, 329.63, 392.0, 440.0, 587.33, 659.25],
     };
     const notes = scales[currentProfile];
     const ratio = totalSteps <= 1 ? 0.5 : Math.max(0, Math.min(1, stepIndex / (totalSteps - 1)));
@@ -381,6 +535,93 @@ export function playThemeMorph(): void {
     const masterGain = ctx.createGain();
     filter.connect(masterGain);
     masterGain.connect(ctx.destination);
+
+    if (currentProfile === 'minimal') {
+      filter.frequency.setValueAtTime(1100, t);
+      masterGain.gain.setValueAtTime(0.0001, t);
+      masterGain.gain.linearRampToValueAtTime(0.02, t + 0.015);
+      masterGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      [329.63, 440.0, 523.25].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t + idx * 0.016);
+        osc.connect(filter);
+        osc.start(t + idx * 0.016);
+        osc.stop(t + 0.17);
+      });
+      return;
+    }
+
+    if (currentProfile === 'fantasy') {
+      filter.frequency.setValueAtTime(750, t);
+      filter.frequency.exponentialRampToValueAtTime(2400, t + 0.12);
+      masterGain.gain.setValueAtTime(0.0001, t);
+      masterGain.gain.linearRampToValueAtTime(0.034, t + 0.02);
+      masterGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+      [293.66, 369.99, 440.0, 587.33].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t + idx * 0.024);
+        osc.connect(filter);
+        osc.start(t + idx * 0.024);
+        osc.stop(t + 0.25);
+      });
+      return;
+    }
+
+    if (currentProfile === 'horror') {
+      filter.frequency.setValueAtTime(260, t);
+      filter.frequency.exponentialRampToValueAtTime(680, t + 0.16);
+      filter.frequency.exponentialRampToValueAtTime(320, t + 0.28);
+      masterGain.gain.setValueAtTime(0.0001, t);
+      masterGain.gain.linearRampToValueAtTime(0.034, t + 0.035);
+      masterGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+      [130.81, 155.56, 185.0].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t + idx * 0.02);
+        osc.connect(filter);
+        osc.start(t + idx * 0.02);
+        osc.stop(t + 0.29);
+      });
+      return;
+    }
+
+    if (currentProfile === 'mystery') {
+      filter.frequency.setValueAtTime(450, t);
+      filter.frequency.exponentialRampToValueAtTime(1400, t + 0.11);
+      filter.frequency.exponentialRampToValueAtTime(620, t + 0.24);
+      masterGain.gain.setValueAtTime(0.0001, t);
+      masterGain.gain.linearRampToValueAtTime(0.032, t + 0.025);
+      masterGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+      [220.0, 261.63, 329.63, 493.88].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t + idx * 0.018);
+        osc.connect(filter);
+        osc.start(t + idx * 0.018);
+        osc.stop(t + 0.25);
+      });
+      return;
+    }
+
+    if (currentProfile === 'abyssal') {
+      filter.frequency.setValueAtTime(320, t);
+      filter.frequency.exponentialRampToValueAtTime(1100, t + 0.14);
+      filter.frequency.exponentialRampToValueAtTime(480, t + 0.27);
+      masterGain.gain.setValueAtTime(0.0001, t);
+      masterGain.gain.linearRampToValueAtTime(0.034, t + 0.03);
+      masterGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.27);
+      [146.83, 220.0, 293.66, 329.63].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t + idx * 0.022);
+        osc.connect(filter);
+        osc.start(t + idx * 0.022);
+        osc.stop(t + 0.28);
+      });
+      return;
+    }
 
     if (currentProfile === 'ethereal') {
       filter.frequency.setValueAtTime(600, t);

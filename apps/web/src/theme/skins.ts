@@ -9,11 +9,18 @@
 import { setSoundProfile, type SoundProfileId } from '../lib/sound.js';
 
 export type AmbientMotionStyle =
+  | 'notes-calm'
   | 'aurora-stars'
   | 'cyber-scan'
   | 'pastel-breeze'
   | 'punk-shards'
-  | 'deco-shimmer';
+  | 'deco-shimmer'
+  | 'fantasy-embers'
+  | 'horror-mist'
+  | 'rain-drift'
+  | 'abyss-current';
+
+export type SkinCategory = 'minimal' | 'genre' | 'vibrant';
 
 export interface BackgroundPatternSpec {
   id: string;
@@ -54,6 +61,7 @@ export interface SkinTokens {
   panelBlur: string;
   panelBorderWidth: string;
   topHighlightOpacity: string;
+  panelPatternOpacity?: string;
   activePillBg: string;
   activePillFg: string;
   activePillBorder: string;
@@ -65,6 +73,7 @@ export interface Skin {
   id: string;
   name: string;
   archetype: string;
+  category?: SkinCategory;
   description: string;
   patternId: string;
   soundProfile: SoundProfileId;
@@ -83,7 +92,73 @@ const HALFTONE_PUNK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="28" he
 
 const DECO_LATTICE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="52" height="52" viewBox="0 0 52 52" fill="none"><path d="M26 2L50 26L26 50L2 26Z" stroke="currentColor" stroke-opacity="0.34" stroke-width="0.9"/><path d="M26 11L41 26L26 41L11 26Z" stroke="currentColor" stroke-opacity="0.24" stroke-width="0.8"/><path d="M26 0V52M0 26H52" stroke="currentColor" stroke-opacity="0.16" stroke-width="0.7"/></svg>`;
 
+const DOT_GRID_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="1" fill="currentColor" fill-opacity="0.34"/></svg>`;
+
+const ARCANE_RUNES_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60" fill="none"><circle cx="30" cy="30" r="16" stroke="currentColor" stroke-opacity="0.24" stroke-width="0.8" stroke-dasharray="3 4"/><path d="M30 8L37 30L30 52L23 30Z" stroke="currentColor" stroke-opacity="0.22" stroke-width="0.75"/><path d="M8 30L30 23L52 30L30 37Z" stroke="currentColor" stroke-opacity="0.22" stroke-width="0.75"/><circle cx="30" cy="30" r="1.4" fill="currentColor" fill-opacity="0.55"/><circle cx="6" cy="6" r="0.9" fill="currentColor" fill-opacity="0.4"/><circle cx="54" cy="6" r="0.9" fill="currentColor" fill-opacity="0.4"/><circle cx="6" cy="54" r="0.9" fill="currentColor" fill-opacity="0.4"/><circle cx="54" cy="54" r="0.9" fill="currentColor" fill-opacity="0.4"/></svg>`;
+
+const GOTHIC_IRON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56" fill="none"><path d="M8 56V26C8 14 28 4 28 4C28 4 48 14 48 26V56" stroke="currentColor" stroke-opacity="0.28" stroke-width="0.9"/><path d="M28 4V56M0 28H56" stroke="currentColor" stroke-opacity="0.16" stroke-width="0.75"/><path d="M18 56V30C18 22 28 15 28 15C28 15 38 22 38 30V56" stroke="currentColor" stroke-opacity="0.18" stroke-width="0.75"/></svg>`;
+
+const FOLIO_COMPASS_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none"><path d="M0 32H64M32 0V64" stroke="currentColor" stroke-opacity="0.16" stroke-width="0.65"/><path d="M0 0L64 64M64 0L0 64" stroke="currentColor" stroke-opacity="0.12" stroke-width="0.6" stroke-dasharray="2 4"/><circle cx="32" cy="32" r="10" stroke="currentColor" stroke-opacity="0.22" stroke-width="0.7"/><circle cx="32" cy="32" r="1.3" fill="currentColor" fill-opacity="0.42"/></svg>`;
+
+const RAIN_SLATS_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none"><path d="M0 16H48M0 32H48" stroke="currentColor" stroke-opacity="0.14" stroke-width="0.65"/><path d="M14 0L6 20M34 8L26 28M44 26L36 46M22 28L14 48" stroke="currentColor" stroke-opacity="0.28" stroke-width="0.8" stroke-linecap="round"/></svg>`;
+
+const ABYSSAL_WAVES_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none"><path d="M0 16C16 8 32 24 48 16C54 13 60 14 64 16" stroke="currentColor" stroke-opacity="0.26" stroke-width="0.85"/><path d="M0 36C16 28 32 44 48 36C54 33 60 34 64 36" stroke="currentColor" stroke-opacity="0.22" stroke-width="0.8"/><path d="M0 54C16 46 32 62 48 54C54 51 60 52 64 54" stroke="currentColor" stroke-opacity="0.18" stroke-width="0.75"/><path d="M16 4V8M48 24V28M32 42V46" stroke="currentColor" stroke-opacity="0.28" stroke-width="0.8"/></svg>`;
+
 export const BUILTIN_PATTERNS: readonly BackgroundPatternSpec[] = [
+  {
+    id: 'dot-grid',
+    name: 'Dot Matrix',
+    svg: DOT_GRID_SVG,
+    size: '28px 28px',
+    opacity: 0.24,
+    motion: 'notes-calm',
+    hudReticles: false,
+  },
+  {
+    id: 'arcane-runes',
+    name: 'Runic Compass',
+    svg: ARCANE_RUNES_SVG,
+    size: '60px 60px',
+    opacity: 0.34,
+    motion: 'fantasy-embers',
+    hudReticles: false,
+  },
+  {
+    id: 'gothic-iron',
+    name: 'Cathedral Iron',
+    svg: GOTHIC_IRON_SVG,
+    size: '56px 56px',
+    opacity: 0.34,
+    motion: 'horror-mist',
+    hudReticles: false,
+  },
+  {
+    id: 'folio-compass',
+    name: 'Cartographer Lines',
+    svg: FOLIO_COMPASS_SVG,
+    size: '64px 64px',
+    opacity: 0.32,
+    motion: 'notes-calm',
+    hudReticles: false,
+  },
+  {
+    id: 'rain-slats',
+    name: 'Venetian Rain',
+    svg: RAIN_SLATS_SVG,
+    size: '48px 48px',
+    opacity: 0.3,
+    motion: 'rain-drift',
+    hudReticles: false,
+  },
+  {
+    id: 'abyssal-waves',
+    name: 'Trench Contours',
+    svg: ABYSSAL_WAVES_SVG,
+    size: '64px 64px',
+    opacity: 0.34,
+    motion: 'abyss-current',
+    hudReticles: false,
+  },
   {
     id: 'constellation-mesh',
     name: 'Sacred Mesh',
@@ -160,6 +235,324 @@ export function buildPatternDataUrl(svg: string, hslTriplet: string): string {
 // ---------- Built-in Archetype Skins ---------------------------------------
 
 /**
+ * Graphite Notes (`graphite-notes`) — Archetype: Modern Dark
+ * Clean, distraction-free modern dark note-taking surface with crisp zinc contrast.
+ */
+export const GRAPHITE_NOTES: Skin = {
+  id: 'graphite-notes',
+  name: 'Graphite Notes',
+  archetype: 'Modern Dark',
+  category: 'minimal',
+  description: 'Clean, distraction-free dark note-taking canvas with crisp graphite contrast.',
+  patternId: 'dot-grid',
+  soundProfile: 'minimal',
+  tokens: {
+    background: '240 6% 9%',
+    foreground: '240 8% 92%',
+    card: '240 6% 12%',
+    cardForeground: '240 8% 92%',
+    popover: '240 6% 11%',
+    popoverForeground: '240 8% 92%',
+    primary: '215 65% 62%',
+    primaryForeground: '240 10% 8%',
+    secondary: '240 5% 17%',
+    secondaryForeground: '240 8% 90%',
+    muted: '240 5% 15%',
+    mutedForeground: '240 5% 58%',
+    accent: '240 6% 19%',
+    accentForeground: '240 8% 94%',
+    destructive: '0 68% 58%',
+    destructiveForeground: '0 0% 98%',
+    border: '240 5% 20%',
+    input: '240 5% 16%',
+    ring: '215 65% 62%',
+    radius: '0.65rem',
+    panelGradient:
+      'linear-gradient(180deg, rgba(29, 29, 32, 0.94) 0%, rgba(24, 24, 27, 0.96) 100%)',
+    headerGradient:
+      'linear-gradient(180deg, rgba(27, 27, 30, 0.96) 0%, rgba(23, 23, 26, 0.94) 100%)',
+    accentGradient:
+      'linear-gradient(135deg, hsl(215 65% 62% / 0.16) 0%, hsl(240 6% 24% / 0.2) 100%)',
+    borderGlow: 'transparent',
+    panelShadow: '0 8px 24px -12px rgb(0 0 0 / 0.5), 0 1px 2px rgb(0 0 0 / 0.3)',
+    panelBlur: '8px',
+    panelBorderWidth: '1px',
+    topHighlightOpacity: '0.08',
+    panelPatternOpacity: '0',
+    activePillBg: 'hsl(215 65% 62% / 0.16)',
+    activePillFg: 'hsl(215 85% 92%)',
+    activePillBorder: 'hsl(215 65% 62% / 0.48)',
+    scheme: 'dark',
+  },
+};
+
+/**
+ * Arcane Grimoire (`fantasy-grimoire`) — Archetype: High Fantasy
+ * Deep woodland obsidian, candlelit parchment ink, burnished runegold & emerald runes.
+ */
+export const FANTASY_GRIMOIRE: Skin = {
+  id: 'fantasy-grimoire',
+  name: 'Arcane Grimoire',
+  archetype: 'High Fantasy',
+  category: 'genre',
+  description: 'Woodland obsidian & candlelit parchment ink with burnished runegold accents.',
+  patternId: 'arcane-runes',
+  soundProfile: 'fantasy',
+  tokens: {
+    background: '158 26% 7%',
+    foreground: '42 36% 92%',
+    card: '158 22% 11%',
+    cardForeground: '42 36% 92%',
+    popover: '158 24% 10%',
+    popoverForeground: '42 36% 92%',
+    primary: '40 76% 56%',
+    primaryForeground: '158 30% 8%',
+    secondary: '156 18% 17%',
+    secondaryForeground: '42 30% 90%',
+    muted: '158 18% 14%',
+    mutedForeground: '42 16% 68%',
+    accent: '150 32% 20%',
+    accentForeground: '42 40% 94%',
+    destructive: '0 72% 54%',
+    destructiveForeground: '0 0% 98%',
+    border: '40 28% 26%',
+    input: '158 20% 16%',
+    ring: '148 48% 46%',
+    radius: '0.75rem',
+    panelGradient:
+      'linear-gradient(160deg, rgba(22, 34, 29, 0.84) 0%, rgba(13, 21, 18, 0.90) 100%)',
+    headerGradient:
+      'linear-gradient(180deg, rgba(24, 36, 31, 0.90) 0%, rgba(14, 22, 19, 0.84) 100%)',
+    accentGradient:
+      'linear-gradient(135deg, hsl(40 76% 56% / 0.22) 0%, hsl(148 48% 46% / 0.18) 100%)',
+    borderGlow: 'hsl(40 76% 56% / 0.22)',
+    panelShadow:
+      '0 16px 34px -14px rgb(0 0 0 / 0.62), inset 0 0 0 1px hsl(40 60% 58% / 0.10)',
+    panelBlur: '10px',
+    panelBorderWidth: '1px',
+    topHighlightOpacity: '0.26',
+    panelPatternOpacity: '0.10',
+    activePillBg:
+      'linear-gradient(135deg, hsl(40 76% 54% / 0.24) 0%, hsl(148 48% 44% / 0.18) 100%)',
+    activePillFg: 'hsl(42 55% 94%)',
+    activePillBorder: 'hsl(40 76% 56% / 0.65)',
+    scheme: 'dark',
+  },
+};
+
+/**
+ * Crimson Dread (`gothic-horror`) — Archetype: Gothic Horror
+ * Crypt-stone near-black, cold bone-ivory ink, dried-blood crimson & gothic ironwork.
+ */
+export const GOTHIC_HORROR: Skin = {
+  id: 'gothic-horror',
+  name: 'Crimson Dread',
+  archetype: 'Gothic Horror',
+  category: 'genre',
+  description: 'Crypt-stone shadow, cold bone-ivory ink, and dried-blood crimson accents.',
+  patternId: 'gothic-iron',
+  soundProfile: 'horror',
+  tokens: {
+    background: '0 6% 5%',
+    foreground: '30 14% 89%',
+    card: '0 6% 9%',
+    cardForeground: '30 14% 89%',
+    popover: '0 6% 8%',
+    popoverForeground: '30 14% 89%',
+    primary: '355 66% 50%',
+    primaryForeground: '30 20% 96%',
+    secondary: '0 6% 15%',
+    secondaryForeground: '30 12% 88%',
+    muted: '0 5% 13%',
+    mutedForeground: '24 8% 62%',
+    accent: '355 40% 20%',
+    accentForeground: '30 18% 93%',
+    destructive: '0 82% 56%',
+    destructiveForeground: '0 0% 98%',
+    border: '355 24% 22%',
+    input: '0 6% 14%',
+    ring: '355 66% 50%',
+    radius: '0.35rem',
+    panelGradient:
+      'linear-gradient(165deg, rgba(25, 20, 21, 0.88) 0%, rgba(13, 10, 11, 0.92) 100%)',
+    headerGradient:
+      'linear-gradient(180deg, rgba(24, 18, 19, 0.92) 0%, rgba(14, 11, 12, 0.88) 100%)',
+    accentGradient:
+      'linear-gradient(135deg, hsl(355 66% 50% / 0.22) 0%, hsl(0 10% 18% / 0.26) 100%)',
+    borderGlow: 'hsl(355 66% 48% / 0.24)',
+    panelShadow:
+      '0 18px 38px -12px rgb(0 0 0 / 0.78), 0 0 18px -8px hsl(355 66% 45% / 0.22)',
+    panelBlur: '8px',
+    panelBorderWidth: '1px',
+    topHighlightOpacity: '0.2',
+    panelPatternOpacity: '0.11',
+    activePillBg: 'hsl(355 66% 48% / 0.22)',
+    activePillFg: 'hsl(30 25% 95%)',
+    activePillBorder: 'hsl(355 66% 52% / 0.68)',
+    scheme: 'dark',
+  },
+};
+
+/**
+ * Aged Parchment (`aged-parchment`) — Archetype: Historical Folio
+ * Warm antique vellum, iron-gall dark sepia ink, wax-seal burgundy & brass.
+ */
+export const AGED_PARCHMENT: Skin = {
+  id: 'aged-parchment',
+  name: 'Aged Parchment',
+  archetype: 'Historical Folio',
+  category: 'genre',
+  description: 'Warm antique vellum, iron-gall sepia ink, and wax-seal burgundy.',
+  patternId: 'folio-compass',
+  soundProfile: 'organic',
+  tokens: {
+    background: '35 34% 90%',
+    foreground: '24 38% 15%',
+    card: '36 38% 95%',
+    cardForeground: '24 38% 15%',
+    popover: '36 42% 96%',
+    popoverForeground: '24 38% 15%',
+    primary: '8 56% 36%',
+    primaryForeground: '36 45% 97%',
+    secondary: '34 26% 84%',
+    secondaryForeground: '24 35% 18%',
+    muted: '34 22% 83%',
+    mutedForeground: '26 20% 36%',
+    accent: '36 40% 82%',
+    accentForeground: '24 38% 16%',
+    destructive: '0 72% 44%',
+    destructiveForeground: '0 0% 100%',
+    border: '32 24% 72%',
+    input: '34 26% 82%',
+    ring: '36 62% 40%',
+    radius: '0.55rem',
+    panelGradient:
+      'linear-gradient(160deg, rgba(250, 244, 232, 0.88) 0%, rgba(238, 227, 206, 0.84) 100%)',
+    headerGradient:
+      'linear-gradient(180deg, rgba(248, 241, 227, 0.92) 0%, rgba(236, 224, 202, 0.86) 100%)',
+    accentGradient:
+      'linear-gradient(135deg, hsl(8 56% 36% / 0.14) 0%, hsl(36 62% 40% / 0.14) 100%)',
+    borderGlow: 'transparent',
+    panelShadow:
+      '0 10px 26px -12px hsl(26 32% 24% / 0.18), 0 1px 3px hsl(26 28% 24% / 0.1)',
+    panelBlur: '0px',
+    panelBorderWidth: '1px',
+    topHighlightOpacity: '0',
+    panelPatternOpacity: '0.07',
+    activePillBg: 'hsl(8 56% 36%)',
+    activePillFg: 'hsl(36 45% 97%)',
+    activePillBorder: 'hsl(8 60% 28%)',
+    scheme: 'light',
+  },
+};
+
+/**
+ * Midnight Detective (`mystery-rain`) — Archetype: Mystery & Thriller
+ * Rain-slicked slate navy, crisp cool paper ink, foggy streetlamp amber & steel rain.
+ */
+export const MYSTERY_RAIN: Skin = {
+  id: 'mystery-rain',
+  name: 'Midnight Detective',
+  archetype: 'Mystery & Thriller',
+  category: 'genre',
+  description: 'Rain-slicked slate navy illuminated by foggy streetlamp amber.',
+  patternId: 'rain-slats',
+  soundProfile: 'mystery',
+  tokens: {
+    background: '216 24% 8%',
+    foreground: '210 20% 92%',
+    card: '216 22% 12%',
+    cardForeground: '210 20% 92%',
+    popover: '216 24% 11%',
+    popoverForeground: '210 20% 92%',
+    primary: '38 80% 56%',
+    primaryForeground: '216 28% 8%',
+    secondary: '216 18% 18%',
+    secondaryForeground: '210 18% 90%',
+    muted: '216 18% 15%',
+    mutedForeground: '214 14% 64%',
+    accent: '208 32% 22%',
+    accentForeground: '210 24% 94%',
+    destructive: '0 72% 56%',
+    destructiveForeground: '0 0% 98%',
+    border: '214 20% 23%',
+    input: '216 20% 17%',
+    ring: '204 52% 54%',
+    radius: '0.5rem',
+    panelGradient:
+      'linear-gradient(160deg, rgba(25, 31, 41, 0.86) 0%, rgba(16, 20, 27, 0.90) 100%)',
+    headerGradient:
+      'linear-gradient(180deg, rgba(24, 30, 40, 0.92) 0%, rgba(16, 20, 28, 0.86) 100%)',
+    accentGradient:
+      'linear-gradient(135deg, hsl(38 80% 56% / 0.2) 0%, hsl(204 52% 54% / 0.16) 100%)',
+    borderGlow: 'hsl(38 80% 56% / 0.2)',
+    panelShadow:
+      '0 16px 34px -14px rgb(0 0 0 / 0.65), 0 0 18px -8px hsl(38 80% 56% / 0.16)',
+    panelBlur: '10px',
+    panelBorderWidth: '1px',
+    topHighlightOpacity: '0.22',
+    panelPatternOpacity: '0.09',
+    activePillBg: 'hsl(38 80% 54% / 0.2)',
+    activePillFg: 'hsl(42 60% 95%)',
+    activePillBorder: 'hsl(38 80% 56% / 0.62)',
+    scheme: 'dark',
+  },
+};
+
+/**
+ * Abyssal Depths (`eldritch-abyss`) — Archetype: Eldritch & Sea
+ * Deep trench black-teal, sea-mist ink, bioluminescent seafoam-jade & weathered brass.
+ */
+export const ELDRITCH_ABYSS: Skin = {
+  id: 'eldritch-abyss',
+  name: 'Abyssal Depths',
+  archetype: 'Eldritch & Sea',
+  category: 'genre',
+  description: 'Deep ocean trench teal with bioluminescent jade and weathered brass.',
+  patternId: 'abyssal-waves',
+  soundProfile: 'abyssal',
+  tokens: {
+    background: '190 32% 6%',
+    foreground: '176 22% 91%',
+    card: '190 28% 10%',
+    cardForeground: '176 22% 91%',
+    popover: '190 30% 9%',
+    popoverForeground: '176 22% 91%',
+    primary: '168 58% 50%',
+    primaryForeground: '190 36% 7%',
+    secondary: '188 22% 16%',
+    secondaryForeground: '176 20% 90%',
+    muted: '190 22% 13%',
+    mutedForeground: '182 16% 64%',
+    accent: '176 34% 19%',
+    accentForeground: '172 30% 94%',
+    destructive: '0 72% 55%',
+    destructiveForeground: '0 0% 98%',
+    border: '184 26% 22%',
+    input: '190 24% 15%',
+    ring: '44 52% 52%',
+    radius: '0.75rem',
+    panelGradient:
+      'linear-gradient(160deg, rgba(16, 32, 35, 0.85) 0%, rgba(10, 20, 23, 0.90) 100%)',
+    headerGradient:
+      'linear-gradient(180deg, rgba(16, 33, 36, 0.90) 0%, rgba(10, 21, 24, 0.85) 100%)',
+    accentGradient:
+      'linear-gradient(135deg, hsl(168 58% 50% / 0.2) 0%, hsl(44 52% 52% / 0.16) 100%)',
+    borderGlow: 'hsl(168 58% 50% / 0.22)',
+    panelShadow:
+      '0 18px 36px -14px rgb(0 0 0 / 0.7), 0 0 20px -8px hsl(168 58% 50% / 0.2)',
+    panelBlur: '12px',
+    panelBorderWidth: '1px',
+    topHighlightOpacity: '0.24',
+    panelPatternOpacity: '0.10',
+    activePillBg: 'hsl(168 58% 48% / 0.2)',
+    activePillFg: 'hsl(172 45% 94%)',
+    activePillBorder: 'hsl(168 58% 50% / 0.65)',
+    scheme: 'dark',
+  },
+};
+
+/**
  * Ethereal Horizon (`avl-ethereal`) — Archetype: Cosmic Glass
  * Velvet midnight indigo, frosted blur, cyan-to-violet aurora & celestial harmonics.
  */
@@ -167,6 +560,7 @@ export const AVL_ETHEREAL: Skin = {
   id: 'avl-ethereal',
   name: 'Ethereal Horizon',
   archetype: 'Cosmic Glass',
+  category: 'vibrant',
   description: 'Frosted midnight glass with cosmic cyan-violet auroras.',
   patternId: 'constellation-mesh',
   soundProfile: 'ethereal',
@@ -219,6 +613,7 @@ export const CYBER_DARK: Skin = {
   id: 'cyber-dark',
   name: 'Neon Cyberdeck',
   archetype: 'Sci-Fi HUD',
+  category: 'vibrant',
   description: 'Chamfered carbon decks with neon cyan scanlines and telemetry HUD.',
   patternId: 'circuit-grid',
   soundProfile: 'cyber',
@@ -270,6 +665,7 @@ export const PRECISION_LIGHT: Skin = {
   id: 'precision-light',
   name: 'Botanical Atelier',
   archetype: 'Matte Pastel',
+  category: 'minimal',
   description: 'Matte warm ivory paper, deep sage ink, terracotta and acoustic taps.',
   patternId: 'paper-botanical',
   soundProfile: 'organic',
@@ -306,6 +702,7 @@ export const PRECISION_LIGHT: Skin = {
     panelBlur: '0px',
     panelBorderWidth: '1px',
     topHighlightOpacity: '0',
+    panelPatternOpacity: '0.15',
     activePillBg: 'hsl(158 54% 28%)',
     activePillFg: 'hsl(0 0% 100%)',
     activePillBorder: 'hsl(158 58% 22%)',
@@ -321,6 +718,7 @@ export const EMBER: Skin = {
   id: 'ember',
   name: 'Riot Zine',
   archetype: 'Punk Brutalist',
+  category: 'vibrant',
   description: 'Stark charcoal poster stock, acid lime, punk magenta & hard block shadows.',
   patternId: 'halftone-punk',
   soundProfile: 'punk',
@@ -370,6 +768,7 @@ export const TITANIUM: Skin = {
   id: 'titanium',
   name: 'Noir Velvet',
   archetype: 'Art-Deco Noir',
+  category: 'vibrant',
   description: 'Matte smoked onyx velvet with antique champagne gold & Bordeaux accents.',
   patternId: 'deco-lattice',
   soundProfile: 'noir',
@@ -415,9 +814,15 @@ export const TITANIUM: Skin = {
 };
 
 export const BUILTIN_SKINS: readonly Skin[] = [
+  GRAPHITE_NOTES,
+  PRECISION_LIGHT,
+  FANTASY_GRIMOIRE,
+  GOTHIC_HORROR,
+  AGED_PARCHMENT,
+  MYSTERY_RAIN,
+  ELDRITCH_ABYSS,
   AVL_ETHEREAL,
   CYBER_DARK,
-  PRECISION_LIGHT,
   EMBER,
   TITANIUM,
 ];
@@ -437,7 +842,7 @@ export function getAllSkins(): Skin[] {
   return [...BUILTIN_SKINS, ...customSkins];
 }
 
-export const DEFAULT_SKIN_ID = AVL_ETHEREAL.id;
+export const DEFAULT_SKIN_ID = GRAPHITE_NOTES.id;
 
 function tokenEntries(t: SkinTokens): Array<[string, string]> {
   return [
@@ -469,6 +874,7 @@ function tokenEntries(t: SkinTokens): Array<[string, string]> {
     ['--panel-blur', t.panelBlur],
     ['--panel-border-width', t.panelBorderWidth],
     ['--top-highlight-opacity', t.topHighlightOpacity],
+    ['--panel-pattern-opacity', t.panelPatternOpacity ?? '0.18'],
     ['--active-pill-bg', t.activePillBg],
     ['--active-pill-fg', t.activePillFg],
     ['--active-pill-border', t.activePillBorder],
