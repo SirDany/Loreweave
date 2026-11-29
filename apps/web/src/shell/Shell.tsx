@@ -235,6 +235,7 @@ export function Shell({ app }: ShellProps) {
 
   const data = saga.data;
   const chapterCount = data.tomes.reduce((acc, t) => acc + t.chapters.length, 0);
+  const hideTomeMenu = data.tomes.length === 0 && Boolean(getLensManifest('story')?.hidden);
   const onSaved = () => {
     void saga.reload();
     if (!IS_DEMO && saga.sagaPath) {
@@ -321,9 +322,9 @@ export function Shell({ app }: ShellProps) {
             data={data}
             tomeLens={saga.tomeLens}
             onSelectTomeLens={saga.setTomeLens}
-            hidden={data.tomes.length === 0 && Boolean(getLensManifest('story')?.hidden)}
+            hidden={hideTomeMenu}
           />
-          {!(data.tomes.length === 0 && Boolean(getLensManifest('story')?.hidden)) && (
+          {!hideTomeMenu && (
             <span className="hidden md:inline text-muted-foreground/40 font-mono text-xs px-0.5">
               /
             </span>
@@ -1046,8 +1047,6 @@ function TomeLensMenu({
     if (!open) setQuery('');
   }, [open]);
 
-  if (hidden) return null;
-
   const activeTome = useMemo(
     () => (tomeLens ? data.tomes.find((t) => t.id === tomeLens) ?? null : null),
     [data.tomes, tomeLens],
@@ -1066,6 +1065,8 @@ function TomeLensMenu({
         t.title.toLowerCase().includes(q) || t.id.toLowerCase().includes(q),
     );
   }, [data.tomes, query]);
+
+  if (hidden) return null;
 
   return (
     <div ref={ref} className="relative">
