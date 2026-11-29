@@ -33,8 +33,39 @@ export function filterLensEntries(
 }
 
 /**
+ * Extract a compact single-line summary snippet from a markdown entry body.
+ * Skips blank lines, horizontal rules, and pure heading lines when prose/list
+ * content follows, strips common markdown markers, and truncates cleanly.
+ */
+export function summarizeEntryBody(body: string, maxLen = 120): string {
+  if (!body) return '';
+  const lines = body
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !/^[-*_]{3,}$/.test(line));
+
+  if (lines.length === 0) return '';
+
+  const nonHeading = lines.find((line) => !/^#{1,6}\s+/.test(line));
+  const chosen = (nonHeading ?? lines[0]!)
+    .replace(/^#{1,6}\s+/, '')
+    .replace(/^[-*+]\s+\[[ xX]\]\s+/, '')
+    .replace(/^[-*+]\s+/, '')
+    .replace(/^\d+\.\s+/, '')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/__([^_]+)__/g, '$1')
+    .replace(/~~([^~]+)~~/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .trim();
+
+  if (chosen.length <= maxLen) return chosen;
+  return chosen.slice(0, Math.max(0, maxLen - 1)).trimEnd() + '…';
+}
+
+/**
  * Resolve a field or property value from a `DumpEntry`. Checks typed
  * top-level fields first, then raw `frontmatter`, then resolved `properties`.
+ * Supports computed `summary` / `preview` snippets when not explicitly set.
  */
 export function readEntryField(entry: DumpEntry, field: string): unknown {
   switch (field) {
@@ -62,6 +93,9 @@ export function readEntryField(entry: DumpEntry, field: string): unknown {
   }
   if (entry.properties && field in entry.properties) {
     return entry.properties[field];
+  }
+  if (field === 'summary' || field === 'preview') {
+    return summarizeEntryBody(entry.body);
   }
   return undefined;
 }

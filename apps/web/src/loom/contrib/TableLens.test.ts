@@ -146,4 +146,23 @@ describe('TableLens & lens-utils', () => {
     expect(groups.get('in-progress')).toHaveLength(1);
     expect(groups.get('paused')).toHaveLength(0);
   });
+
+  it('computes a clean summary preview from markdown body unless explicitly set', () => {
+    const derived = makeEntry({
+      type: 'idea',
+      id: 'x',
+      name: 'X',
+      body: '### Idea/Pitch\n\n- **Bold** first `line` of the note.\n- Second line',
+    });
+    expect(readEntryField(derived, 'summary')).toBe('Bold first line of the note.');
+
+    const explicit = makeEntry({
+      type: 'note',
+      id: 'y',
+      name: 'Y',
+      body: 'Longer markdown body.',
+      properties: { summary: 'Custom override' },
+    });
+    expect(readEntryField(explicit, 'summary')).toBe('Custom override');
+  });
 });
