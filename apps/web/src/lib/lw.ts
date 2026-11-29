@@ -146,7 +146,7 @@ async function lwJson<T>(args: string[]): Promise<T> {
 
 // ---------- typed payloads ----------
 
-export type EntryType =
+export type BuiltinEntryType =
   | 'character'
   | 'location'
   | 'concept'
@@ -154,6 +154,8 @@ export type EntryType =
   | 'waypoint'
   | 'term'
   | 'sigil';
+
+export type EntryType = BuiltinEntryType | (string & {});
 
 export interface DumpEntry {
   type: EntryType;
@@ -364,9 +366,9 @@ export function kinds(saga: string): Promise<KindInfo[]> {
 
 export interface LensManifestPayload {
   id: string;
-  name: string;
+  name?: string;
   icon?: string;
-  renderer: string;
+  renderer?: string;
   description?: string;
   kinds?: string[];
   filter?: {
@@ -379,6 +381,8 @@ export interface LensManifestPayload {
   fields?: string[];
   source: string;
   editable?: boolean;
+  hidden?: boolean;
+  order?: number;
 }
 
 export function lenses(saga: string): Promise<LensManifestPayload[]> {

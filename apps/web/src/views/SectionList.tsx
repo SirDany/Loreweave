@@ -1,36 +1,54 @@
 import {
   AlertTriangle,
+  Archive,
+  ArrowLeft,
+  Bookmark,
   BookText,
+  CheckSquare,
   Compass,
+  Database,
   Flag,
+  FolderKanban,
   GitBranch,
+  Inbox,
+  KanbanSquare,
+  Layers,
+  LayoutGrid,
+  Library,
   Lightbulb,
+  List,
   MapPin,
   Plus,
   Scroll,
   ShieldAlert,
   Sparkles,
+  StickyNote,
+  Table,
   Tag,
   User,
   type LucideIcon,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Input } from '../components/ui/input.js';
-import type { DumpEntry, DumpPayload } from '../lib/lw.js';
+import type { DumpEntry, DumpPayload, KindInfo } from '../lib/lw.js';
 import type { Jumper } from '../lib/saga-helpers.js';
 import { cn } from '../lib/utils.js';
+import { filterLensEntries } from '../loom/contrib/lens-utils.js';
+import { getLensManifest } from '../loom/registry.js';
 import type { Section, Selection } from '../state/types.js';
 
 interface SectionListProps {
   section: Section;
   data: DumpPayload;
   visibleEntries: DumpEntry[];
+  kinds?: KindInfo[];
   selection: Selection | null;
   onSelect: (s: Selection) => void;
+  onClearSelection?: () => void;
   onRename: (entry: DumpEntry) => void;
   onJump?: Jumper;
-  /** Codex tab → "new <type>". Type is one of character/location/concept/lore/waypoint. */
-  onNewCodex?: (type: string) => void;
+  /** Codex or custom lens → "new <type>". */
+  onNewCodex?: (type: string, allowedKinds?: string[]) => void;
   onNewTerm?: () => void;
   onNewSigil?: () => void;
   onNewChapter?: () => void;
@@ -49,6 +67,14 @@ const CODEX_TYPES: ReadonlyArray<{
   { id: 'waypoint', label: 'Waypoint', plural: 'Waypoints', icon: Flag },
 ];
 
+const BUILTIN_CODEX_SET = new Set<string>([
+  'character',
+  'location',
+  'concept',
+  'lore',
+  'waypoint',
+]);
+
 const ICON_FOR_TYPE: Record<string, LucideIcon> = {
   character: User,
   location: MapPin,
@@ -57,6 +83,34 @@ const ICON_FOR_TYPE: Record<string, LucideIcon> = {
   waypoint: Flag,
   term: BookText,
   sigil: Tag,
+  idea: Lightbulb,
+  project: FolderKanban,
+  note: StickyNote,
+};
+
+const KIND_ICON_MAP: Record<string, LucideIcon> = {
+  Archive,
+  Bookmark,
+  BookText,
+  CheckSquare,
+  Compass,
+  Database,
+  Flag,
+  FolderKanban,
+  Inbox,
+  KanbanSquare,
+  Layers,
+  LayoutGrid,
+  Library,
+  Lightbulb,
+  List,
+  MapPin,
+  Scroll,
+  Sparkles,
+  StickyNote,
+  Table,
+  Tag,
+  User,
 };
 
 const STAR_COLOR: Record<string, string> = {
@@ -78,8 +132,10 @@ export function SectionList({
   section,
   data,
   visibleEntries,
+  kinds = [],
   selection,
   onSelect,
+  onClearSelection,
   onRename,
   onJump,
   onNewCodex,
@@ -88,9 +144,14 @@ export function SectionList({
   onNewChapter,
 }: SectionListProps) {
   const [search, setSearch] = useState('');
-  const [activeTab, setActiveTab] = useState<
-    'all' | 'character' | 'location' | 'concept' | 'lore' | 'waypoint'
-  >('all');
+  const [activeTab, setActiveTab] = useState<string>('all');
+
+  const iconForKind = (kindId: string): LucideIcon => {
+    const info = kinds.find((k) => k.id === kindId);
+    const iconName = info?.display?.icon;
+    if (iconName && KIND_ICON_MAP[iconName]) return KIND_ICON_MAP[iconName]!;
+    return ICON_FOR_TYPE[kindId] ?? Sparkles;
+  };
 
   if (section === 'story') {
     return (
@@ -154,21 +215,59 @@ export function SectionList({
       if (e.id.toLowerCase().includes(q)) return true;
       return e.aliases.some((a) => a.toLowerCase().includes(q));
     };
+
+    const customKinds = kinds.filter(
+      (k) => !k.builtin && k.id !== 'term' && k.id !== 'sigil',
+    );
+    const hasCustomKinds = customKinds.length > 0;
+    const codexKindTabs: Array<{ id: string; label: string; plural: string; icon: LucideIcon }> =
+      hasCustomKinds
+        ? [
+            ...customKinds.map((k) => ({
+              id: k.id,
+              label: k.name,
+              plural: k.name,
+              icon: iconForKind(k.id),
+            })),
+            ...CODEX_TYPES.filter((t) =>
+              visibleEntries.some((e) => e.type === t.id),
+            ),
+          ]
+        : [...CODEX_TYPES];
+
+    // Also include any entry types present in data that aren't in codexKindTabs (e.g. before kinds finish loading).
+    const tabIdSet = new Set(codexKindTabs.map((t) => t.id));
+    for (const e of visibleEntries) {
+      if (e.type !== 'term' && e.type !== 'sigil' && !tabIdSet.has(e.type)) {
+        tabIdSet.add(e.type);
+        codexKindTabs.push({
+          id: e.type,
+          label: e.type,
+          plural: e.type,
+          icon: iconForKind(e.type),
+        });
+      }
+    }
+
+    const effectiveTab =
+      activeTab === 'all' || tabIdSet.has(activeTab) ? activeTab : 'all';
     const matchesType = (e: DumpEntry) =>
-      activeTab === 'all'
-        ? CODEX_TYPES.some((t) => t.id === e.type)
-        : e.type === activeTab;
+      effectiveTab === 'all'
+        ? e.type !== 'term' && e.type !== 'sigil' && (tabIdSet.has(e.type) || !BUILTIN_CODEX_SET.has(e.type))
+        : e.type === effectiveTab;
     const filtered = visibleEntries.filter((e) => matchesType(e) && haystack(e));
-    const countFor = (
-      type: 'all' | 'character' | 'location' | 'concept' | 'lore' | 'waypoint',
-    ) =>
+    const countFor = (type: string) =>
       type === 'all'
         ? visibleEntries.filter(
-            (e) => CODEX_TYPES.some((t) => t.id === e.type) && haystack(e),
+            (e) => e.type !== 'term' && e.type !== 'sigil' && haystack(e),
           ).length
         : visibleEntries.filter((e) => e.type === type && haystack(e)).length;
     const newType =
-      activeTab === 'all' ? 'character' : (activeTab as 'character');
+      effectiveTab === 'all'
+        ? (codexKindTabs[0]?.id ?? 'character')
+        : effectiveTab;
+    const allowedCodexKinds =
+      effectiveTab === 'all' ? codexKindTabs.map((t) => t.id) : undefined;
 
     return (
       <div key="codex" className="flex flex-col gap-2 animate-panel-enter">
@@ -183,16 +282,16 @@ export function SectionList({
             label="All"
             icon={Sparkles}
             count={countFor('all')}
-            active={activeTab === 'all'}
+            active={effectiveTab === 'all'}
             onClick={() => setActiveTab('all')}
           />
-          {CODEX_TYPES.map((t) => (
+          {codexKindTabs.map((t) => (
             <CodexChip
               key={t.id}
               label={t.plural}
               icon={t.icon}
               count={countFor(t.id)}
-              active={activeTab === t.id}
+              active={effectiveTab === t.id}
               onClick={() => setActiveTab(t.id)}
             />
           ))}
@@ -200,11 +299,11 @@ export function SectionList({
         {onNewCodex && (
           <button
             type="button"
-            onClick={() => onNewCodex(newType)}
+            onClick={() => onNewCodex(newType, allowedCodexKinds)}
             className="flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-border/80 px-2 py-1 text-xs text-muted-foreground hover:bg-muted/50 hover:text-foreground hover:border-primary/40 interactive-lift"
           >
             <Plus className="h-3 w-3 text-primary" />
-            New {newType}
+            New {codexKindTabs.find((t) => t.id === newType)?.label ?? newType}
           </button>
         )}
         <div className="-mx-1">
@@ -213,6 +312,7 @@ export function SectionList({
             selection={selection}
             onSelect={onSelect}
             onRename={onRename}
+            iconForType={iconForKind}
           />
         </div>
       </div>
@@ -463,6 +563,11 @@ export function SectionList({
     );
   }
 
+  const customManifest =
+    section !== 'lexicon' && section !== 'sigils'
+      ? getLensManifest(section)
+      : undefined;
+
   const filter: (e: DumpEntry) => boolean =
     section === 'lexicon'
       ? (e) => e.type === 'term'
@@ -470,10 +575,30 @@ export function SectionList({
         ? (e) => e.type === 'sigil'
         : () => false;
 
-  const items = visibleEntries.filter(filter);
+  const items = customManifest
+    ? filterLensEntries(visibleEntries, customManifest)
+    : visibleEntries.filter(filter);
+
+  const customKinds = customManifest?.kinds ?? [];
+  const primaryCustomKind =
+    customKinds[0] ??
+    kinds.find((k) => !k.builtin && k.id !== 'term' && k.id !== 'sigil')?.id ??
+    'character';
+
   const onNew =
-    section === 'lexicon' ? onNewTerm : section === 'sigils' ? onNewSigil : null;
-  const newLabel = section === 'lexicon' ? 'term' : 'sigil';
+    section === 'lexicon'
+      ? onNewTerm
+      : section === 'sigils'
+        ? onNewSigil
+        : customManifest && onNewCodex
+          ? () => onNewCodex(primaryCustomKind, customKinds.length > 0 ? customKinds : undefined)
+          : null;
+  const newLabel =
+    section === 'lexicon'
+      ? 'term'
+      : section === 'sigils'
+        ? 'sigil'
+        : kinds.find((k) => k.id === primaryCustomKind)?.name ?? primaryCustomKind;
   const filteredFlat = items.filter((e) => {
     const q = search.toLowerCase();
     if (!q) return true;
@@ -482,7 +607,7 @@ export function SectionList({
     return e.aliases.some((a) => a.toLowerCase().includes(q));
   });
 
-  if (section !== 'lexicon' && section !== 'sigils' && items.length === 0) {
+  if (section !== 'lexicon' && section !== 'sigils' && !customManifest) {
     return (
       <div key={section} className="space-y-2 animate-panel-enter">
         <div className="label-rune px-1 capitalize">{section}</div>
@@ -495,6 +620,16 @@ export function SectionList({
 
   return (
     <div key={section} className="flex flex-col gap-2 animate-panel-enter">
+      {customManifest && selection?.kind === 'entry' && onClearSelection && (
+        <button
+          type="button"
+          onClick={onClearSelection}
+          className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-primary/40 bg-primary/10 px-2.5 py-1.5 text-xs font-medium text-primary hover:bg-primary/20 transition-colors"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>Back to {customManifest.name}</span>
+        </button>
+      )}
       <Input
         placeholder="Filter by name, id, alias…"
         value={search}
@@ -516,6 +651,7 @@ export function SectionList({
           selection={selection}
           onSelect={onSelect}
           onRename={onRename}
+          iconForType={iconForKind}
         />
       </div>
     </div>
@@ -562,6 +698,7 @@ interface EntryListProps {
   selection: Selection | null;
   onSelect: (s: Selection) => void;
   onRename: (entry: DumpEntry) => void;
+  iconForType?: (type: string) => LucideIcon;
 }
 
 /**
@@ -572,6 +709,7 @@ function RichEntryList({
   selection,
   onSelect,
   onRename,
+  iconForType,
 }: EntryListProps) {
   if (items.length === 0) {
     return (
@@ -585,7 +723,7 @@ function RichEntryList({
       {items.map((e) => {
         const key = `${e.type}/${e.id}`;
         const sel = selection?.kind === 'entry' && selection.key === key;
-        const Icon = ICON_FOR_TYPE[e.type] ?? Sparkles;
+        const Icon = iconForType ? iconForType(e.type) : (ICON_FOR_TYPE[e.type] ?? Sparkles);
         return (
           <li key={key}>
             <button

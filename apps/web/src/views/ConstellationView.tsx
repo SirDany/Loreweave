@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { canonicalType, REF_REGEX } from "@loreweave/core";
 import {
   ArrowRight,
@@ -19,7 +19,7 @@ interface Props {
   onJump: (loc: { kind: "entry"; key: string }) => void;
 }
 
-const TYPE_ORDER: EntryType[] = [
+const BUILTIN_TYPE_ORDER: string[] = [
   "character",
   "location",
   "concept",
@@ -29,7 +29,7 @@ const TYPE_ORDER: EntryType[] = [
   "sigil",
 ];
 
-const TYPE_COLOR: Record<EntryType, string> = {
+const BUILTIN_TYPE_COLOR: Record<string, string> = {
   character: "#fbbf24",
   location: "#34d399",
   concept: "#60a5fa",
@@ -39,8 +39,25 @@ const TYPE_COLOR: Record<EntryType, string> = {
   sigil: "#f472b6",
 };
 
-const REF_RE =
-  /@(character|location|concept|lore|waypoint|term|sigil)\/([a-z0-9][a-z0-9-]*)/g;
+const FALLBACK_PALETTE = [
+  "#fb923c",
+  "#4ade80",
+  "#38bdf8",
+  "#c084fc",
+  "#f43f5e",
+  "#a3e635",
+  "#2dd4bf",
+  "#e879f9",
+];
+
+function colorForType(type: string): string {
+  if (BUILTIN_TYPE_COLOR[type]) return BUILTIN_TYPE_COLOR[type]!;
+  let hash = 0;
+  for (let i = 0; i < type.length; i++) {
+    hash = (hash * 31 + type.charCodeAt(i)) >>> 0;
+  }
+  return FALLBACK_PALETTE[hash % FALLBACK_PALETTE.length]!;
+}
 
 interface StarNode {
   id: string;
@@ -64,14 +81,38 @@ function summarizeBody(body: string): string {
     .map((line) => line.replace(/^#+\s*/, "").replace(/^[-*]\s+/, "").trim())
     .find((line) => line.length > 0);
   if (!cleaned) return "";
-  return cleaned.replace(REF_RE, (_m, _t, id: string) => id.replace(/-/g, " "));
+  const re = new RegExp(REF_REGEX.source, "g");
+  return cleaned.replace(re, (_m, d1, _t1, id1: string, _a1, _t2, id2: string) =>
+    (d1 || id1 || id2 || "").replace(/-/g, " "),
+  );
 }
 
 export function ConstellationView({ data, onJump }: Props) {
+  const availableTypes = useMemo(() => {
+    const custom = new Set<string>();
+    for (const e of data.entries) {
+      if (!BUILTIN_TYPE_ORDER.includes(e.type)) custom.add(e.type);
+    }
+    return [...BUILTIN_TYPE_ORDER, ...Array.from(custom).sort()];
+  }, [data.entries]);
+
   const [edgeMode, setEdgeMode] = useState<"all" | "inheritance">("all");
   const [visibleTypes, setVisibleTypes] = useState<Set<EntryType>>(
-    () => new Set(TYPE_ORDER),
+    () => new Set(availableTypes),
   );
+  useEffect(() => {
+    setVisibleTypes((prev) => {
+      let changed = false;
+      const next = new Set(prev);
+      for (const t of availableTypes) {
+        if (!next.has(t)) {
+          next.add(t);
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [availableTypes]);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [drift, setDrift] = useState(true);
@@ -98,18 +139,18 @@ export function ConstellationView({ data, onJump }: Props) {
 
   const typeCounts = useMemo(() => {
     const counts = new Map<EntryType, number>();
-    for (const t of TYPE_ORDER) counts.set(t, 0);
+    for (const t of availableTypes) counts.set(t, 0);
     for (const e of data.entries) {
       counts.set(e.type, (counts.get(e.type) ?? 0) + 1);
     }
     return counts;
-  }, [data.entries]);
+  }, [data.entries, availableTypes]);
 
   const graph = useMemo(() => {
     const filtered = data.entries
       .filter((e) => visibleTypes.has(e.type))
       .sort((a, b) => {
-        const ti = TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type);
+        const ti = availableTypes.indexOf(a.type) - availableTypes.indexOf(b.type);
         if (ti !== 0) return ti;
         return a.name.localeCompare(b.name);
       });
@@ -138,7 +179,7 @@ export function ConstellationView({ data, onJump }: Props) {
         entry,
         x,
         y,
-        color: TYPE_COLOR[entry.type] ?? "#a78bfa",
+        color: colorForType(entry.type),
         ring: radius,
       });
     });
@@ -190,7 +231,7 @@ export function ConstellationView({ data, onJump }: Props) {
       nodeMap,
       edges,
     };
-  }, [data.entries, visibleTypes, edgeMode, byId]);
+  }, [data.entries, visibleTypes, edgeMode, byId, availableTypes]);
 
   const activeId = hoveredId ?? pinnedId;
   const inspectedId = pinnedId ?? hoveredId;
@@ -325,11 +366,11 @@ export function ConstellationView({ data, onJump }: Props) {
         {/* Filter Pills + Viewport Controls */}
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex flex-wrap items-center gap-1">
-            {TYPE_ORDER.map((type) => {
+            {availableTypes.map((type) => {
               const count = typeCounts.get(type) ?? 0;
               if (count === 0) return null;
               const active = visibleTypes.has(type);
-              const color = TYPE_COLOR[type];
+              const color = colorForType(type);
               return (
                 <button
                   key={type}
@@ -354,10 +395,10 @@ export function ConstellationView({ data, onJump }: Props) {
                 </button>
               );
             })}
-            {visibleTypes.size < TYPE_ORDER.length && (
+            {visibleTypes.size < availableTypes.length && (
               <button
                 type="button"
-                onClick={() => setVisibleTypes(new Set(TYPE_ORDER))}
+                onClick={() => setVisibleTypes(new Set(availableTypes))}
                 className="rounded-full border border-border/60 bg-card/50 px-2 py-0.5 text-[10px] text-primary hover:border-primary/50"
               >
                 All

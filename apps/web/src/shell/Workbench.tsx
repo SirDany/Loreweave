@@ -35,6 +35,9 @@ interface WorkbenchProps {
   currentChapter: { tome: string; chapter: DumpPayload['tomes'][number]['chapters'][number] } | null;
   selectionKey: string | undefined;
   onJump: Jumper;
+  onSelectEntry?: (key: string) => void;
+  onClearSelection?: () => void;
+  onNewEntry?: (kindId: string, allowedKinds?: string[]) => void;
   onSaved: () => void;
   onDeleted?: () => void;
   openAssistant: (seed: AssistantSeed) => void;
@@ -57,11 +60,19 @@ export function Workbench({
   currentChapter,
   selectionKey,
   onJump,
+  onSelectEntry,
+  onClearSelection,
+  onNewEntry,
   onSaved,
   onDeleted,
   openAssistant,
 }: WorkbenchProps) {
   const [storyTab, setStoryTab] = useState<'edit' | 'preview'>('edit');
+  const activeCustomManifest = !BUILTIN_SECTIONS.includes(
+    section as (typeof BUILTIN_SECTIONS)[number],
+  )
+    ? getLensManifest(section)
+    : undefined;
 
   return (
     <main className="flex-1 min-w-0 min-h-0 h-full flex flex-col panel-glass overflow-hidden">
@@ -72,6 +83,8 @@ export function Workbench({
           sagaPath={sagaPath}
           allEntries={data.entries}
           kinds={kinds}
+          onBack={activeCustomManifest && onClearSelection ? onClearSelection : undefined}
+          backLabel={activeCustomManifest?.name}
           onSaved={onSaved}
           onDeleted={onDeleted}
           onAsk={() =>
@@ -199,9 +212,12 @@ export function Workbench({
           <CustomLensSlot
             section={section}
             data={data}
+            kinds={kinds}
             sagaPath={sagaPath}
             selectionKey={selectionKey}
             onJump={onJump}
+            onSelectEntry={onSelectEntry}
+            onNewEntry={onNewEntry}
             onSaved={onSaved}
           />
         )}
@@ -251,9 +267,12 @@ function StoryTabButton({
 interface CustomLensSlotProps {
   section: string;
   data: DumpPayload;
+  kinds: KindInfo[];
   sagaPath: string;
   selectionKey: string | undefined;
   onJump: Jumper;
+  onSelectEntry?: (key: string) => void;
+  onNewEntry?: (kindId: string, allowedKinds?: string[]) => void;
   onSaved: () => void;
 }
 
@@ -266,9 +285,12 @@ interface CustomLensSlotProps {
 function CustomLensSlot({
   section,
   data,
+  kinds,
   sagaPath,
   selectionKey,
   onJump,
+  onSelectEntry,
+  onNewEntry,
   onSaved,
 }: CustomLensSlotProps) {
   const manifest = getLensManifest(section);
@@ -301,9 +323,17 @@ function CustomLensSlot({
     <Renderer
       manifest={manifest}
       entries={data.entries}
+      kinds={kinds}
       selectionKey={selectionKey}
-      onSelect={(key: string) => onJump({ kind: 'entry', key })}
+      onSelect={(key: string) =>
+        onSelectEntry ? onSelectEntry(key) : onJump({ kind: 'entry', key })
+      }
       onMove={onMove}
+      onNewEntry={
+        onNewEntry
+          ? (kindId: string) => onNewEntry(kindId, manifest.kinds)
+          : undefined
+      }
     />
   );
 }

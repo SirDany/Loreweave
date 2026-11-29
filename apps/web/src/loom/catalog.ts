@@ -11,6 +11,7 @@
 import { BUILTIN_LENSES } from './builtin-lenses.js';
 import type { LensManifest } from './manifest.js';
 import {
+  clearLensManifests,
   listLensManifests,
   registerLensManifest,
 } from './registry.js';
@@ -27,6 +28,26 @@ export function bootLensCatalog(): void {
     registerLensManifest(m);
   }
   booted = true;
+}
+
+/**
+ * Reset the active manifest set to built-ins and apply a Saga's custom
+ * lenses/overrides cleanly so lenses from a previously loaded Saga never leak.
+ */
+export function applySagaLenses(
+  manifests: Array<Partial<LensManifest> & Pick<LensManifest, 'id'>>,
+): void {
+  clearLensManifests();
+  for (const m of BUILTIN_LENSES) {
+    registerLensManifest(m);
+  }
+  booted = true;
+  for (const m of manifests) {
+    registerLensManifest({
+      ...m,
+      builtin: false,
+    });
+  }
 }
 
 /** Test-only flag reset paired with `registry._resetLoom`. */

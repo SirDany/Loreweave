@@ -15,7 +15,7 @@ import {
   type KindInfo,
   type LensManifestPayload,
 } from "../lib/lw.js";
-import { registerLensManifest } from "../loom/registry.js";
+import { applySagaLenses } from "../loom/catalog.js";
 import type { Section, Selection } from "./types.js";
 
 export const DEFAULT_SAGA = "sagas/example-saga";
@@ -102,6 +102,8 @@ export interface SagaState {
    * before the first successful fetch.
    */
   kinds: KindInfo[];
+  /** Increments whenever the active Saga's Lens catalog is applied/reset. */
+  lensesVersion: number;
   loading: boolean;
   /** True when no usable Saga exists yet (empty discovery folder or last Saga deleted). */
   noSagas: boolean;
@@ -146,6 +148,7 @@ export function useSaga(initialPath: string = DEFAULT_SAGA): SagaState {
   const [data, setData] = useState<DumpPayload | null>(null);
   const [digest, setDigest] = useState<CanonDigestPayload | null>(null);
   const [kinds, setKinds] = useState<KindInfo[]>([]);
+  const [lensesVersion, setLensesVersion] = useState(0);
   const [loading, setLoading] = useState(false);
   const [noSagas, setNoSagas] = useState(false);
   const noSagasRef = useRef(false);
@@ -204,6 +207,8 @@ export function useSaga(initialPath: string = DEFAULT_SAGA): SagaState {
     setLoadedPath(null);
     setDigest(null);
     setKinds([]);
+    applySagaLenses([]);
+    setLensesVersion((v) => v + 1);
     setTomeLensState(null);
     try {
       window.localStorage.removeItem(SAGA_PATH_STORAGE_KEY);
@@ -330,15 +335,12 @@ export function useSaga(initialPath: string = DEFAULT_SAGA): SagaState {
       );
       fetchLenses(targetPath).then(
         (list: LensManifestPayload[]) => {
-          for (const m of list) {
-            registerLensManifest({
-              ...m,
-              builtin: false,
-            });
-          }
+          applySagaLenses(list);
+          setLensesVersion((v) => v + 1);
         },
         () => {
-          /* CLI unavailable; ignore. */
+          applySagaLenses([]);
+          setLensesVersion((v) => v + 1);
         },
       );
     } catch (e) {
@@ -484,6 +486,7 @@ export function useSaga(initialPath: string = DEFAULT_SAGA): SagaState {
     data,
     digest,
     kinds,
+    lensesVersion,
     loading,
     noSagas,
     error,

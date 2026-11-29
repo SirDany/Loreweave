@@ -129,11 +129,14 @@ export function Dialogs({ app, data }: DialogsProps) {
         <NewEntryDialog
           sagaPath={saga.sagaPath}
           kind={pendingNew.type as NewEntryKind}
+          kinds={saga.kinds}
+          allowedKinds={pendingNew.allowedKinds}
           onClose={() => setPendingNew(null)}
-          onCreated={(_relPath) => {
+          onCreated={(_relPath, key) => {
             void saga.reload();
-            // Best-effort jump: we don't yet know the resolved id, but
-            // saga.reload() will surface the new draft in the Grimoire.
+            if (key) {
+              app.setSelection({ kind: 'entry', key });
+            }
             setPendingNew(null);
           }}
         />
@@ -142,9 +145,11 @@ export function Dialogs({ app, data }: DialogsProps) {
         <NewEntryDialog
           sagaPath={saga.sagaPath}
           kind="term"
+          kinds={saga.kinds}
           onClose={() => setPendingNew(null)}
-          onCreated={() => {
+          onCreated={(_relPath, key) => {
             void saga.reload();
+            if (key) app.setSelection({ kind: 'entry', key });
             setPendingNew(null);
           }}
         />
@@ -153,9 +158,11 @@ export function Dialogs({ app, data }: DialogsProps) {
         <NewEntryDialog
           sagaPath={saga.sagaPath}
           kind="sigil"
+          kinds={saga.kinds}
           onClose={() => setPendingNew(null)}
-          onCreated={() => {
+          onCreated={(_relPath, key) => {
             void saga.reload();
+            if (key) app.setSelection({ kind: 'entry', key });
             setPendingNew(null);
           }}
         />

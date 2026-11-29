@@ -33,12 +33,17 @@ export function ComposeLensDialog({ sagaPath, kinds, onClose, onCreated }: Props
   const [statusFilter, setStatusFilter] = useState<'' | 'draft' | 'canon'>('');
   const [groupBy, setGroupBy] = useState('');
   const [sortBy, setSortBy] = useState('');
+  const [fieldsText, setFieldsText] = useState('');
   const [editable, setEditable] = useState(false);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   const idValid = /^[a-z][a-z0-9-]*$/.test(id);
   const canSave = idValid && name.trim().length > 0 && renderer.length > 0;
+  const parsedFields = fieldsText
+    .split(',')
+    .map((f) => f.trim())
+    .filter(Boolean);
 
   const yaml = buildYaml({
     id,
@@ -49,6 +54,7 @@ export function ComposeLensDialog({ sagaPath, kinds, onClose, onCreated }: Props
     statusFilter,
     groupBy: groupBy.trim(),
     sortBy: sortBy.trim(),
+    fields: parsedFields,
     editable,
   });
 
@@ -218,6 +224,15 @@ export function ComposeLensDialog({ sagaPath, kinds, onClose, onCreated }: Props
               />
             </Field>
 
+            <Field label="fields" hint="comma-separated columns/badges">
+              <input
+                value={fieldsText}
+                onChange={(e) => setFieldsText(e.target.value)}
+                placeholder="name, type, status, tags"
+                className="w-full bg-background border border-border rounded-lg px-3 py-2 text-xs font-mono focus:ring-1 focus:ring-primary focus:outline-none transition-colors"
+              />
+            </Field>
+
             <Field label="editable" hint="enables drag-and-drop on supported renderers">
               <label className="flex items-center gap-2 pt-2">
                 <input
@@ -297,6 +312,7 @@ export interface ComposeLensInput {
   statusFilter: '' | 'draft' | 'canon';
   groupBy: string;
   sortBy: string;
+  fields?: string[];
   editable: boolean;
 }
 
@@ -320,6 +336,10 @@ export function buildYaml(input: ComposeLensInput): string {
   }
   if (input.groupBy) out.push(`groupBy: ${input.groupBy}`);
   if (input.sortBy) out.push(`sortBy: ${input.sortBy}`);
+  if (input.fields && input.fields.length > 0) {
+    out.push('fields:');
+    for (const f of input.fields) out.push(`  - ${f}`);
+  }
   if (input.editable) out.push('editable: true');
   return out.join('\n');
 }

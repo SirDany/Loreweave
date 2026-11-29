@@ -14,6 +14,7 @@
  */
 import { registerLens } from '../registry.js';
 import { KanbanLens } from './KanbanLens.js';
+import { TableLens } from './TableLens.js';
 
 let booted = false;
 
@@ -25,6 +26,13 @@ export function bootContribLenses(): void {
     description:
       'Buckets entries into columns based on a property value (e.g. status).',
     component: KanbanLens,
+  });
+  registerLens({
+    id: 'table',
+    name: 'Table',
+    description:
+      'Sortable, filterable table overview of entries and their metadata.',
+    component: TableLens,
   });
   booted = true;
 }

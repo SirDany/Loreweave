@@ -38,6 +38,7 @@ import { useSoundEnabled } from '../lib/sound.js';
 import { cn } from '../lib/utils.js';
 import { usePanelResize } from '../hooks/usePanelResize.js';
 import { useSkin } from '../theme/SkinProvider.js';
+import { getLensManifest } from '../loom/registry.js';
 import { getSectionCount, getSections } from '../state/sections.js';
 import { BUILTIN_SECTIONS, type Section } from '../state/types.js';
 import { DEFAULT_SAGA, removeSagaMemory } from '../state/useSaga.js';
@@ -320,15 +321,19 @@ export function Shell({ app }: ShellProps) {
             data={data}
             tomeLens={saga.tomeLens}
             onSelectTomeLens={saga.setTomeLens}
+            hidden={data.tomes.length === 0 && Boolean(getLensManifest('story')?.hidden)}
           />
-          <span className="hidden md:inline text-muted-foreground/40 font-mono text-xs px-0.5">
-            /
-          </span>
+          {!(data.tomes.length === 0 && Boolean(getLensManifest('story')?.hidden)) && (
+            <span className="hidden md:inline text-muted-foreground/40 font-mono text-xs px-0.5">
+              /
+            </span>
+          )}
           <SectionLensMenu
             section={section}
             onSelectSection={setSection}
             data={data}
             visibleEntries={visibleEntries}
+            lensesVersion={saga.lensesVersion}
             onComposeLens={() => openDialog('composing')}
           />
           <span className="hidden 2xl:inline-flex items-center rounded-md border border-border/60 bg-background/40 px-2 py-0.5 text-[10px] font-mono text-muted-foreground ml-1">
@@ -442,21 +447,20 @@ export function Shell({ app }: ShellProps) {
           onSectionChange={setSection}
           data={data}
           visibleEntries={visibleEntries}
+          kinds={saga.kinds}
+          lensesVersion={saga.lensesVersion}
           selection={selection}
           onSelect={setSelection}
+          onClearSelection={() => setSelection(null)}
           onRename={(e) =>
             setPendingRename({ type: e.type, id: e.id, name: e.name })
           }
           onJump={handleJump}
-          onNewCodex={(t) =>
+          onNewCodex={(t, allowedKinds) =>
             setPendingNew({
               kind: 'codex',
-              type: t as
-                | 'character'
-                | 'location'
-                | 'concept'
-                | 'lore'
-                | 'waypoint',
+              type: t,
+              allowedKinds,
             })
           }
           onNewTerm={() => setPendingNew({ kind: 'term' })}
@@ -490,6 +494,11 @@ export function Shell({ app }: ShellProps) {
           currentChapter={currentChapter}
           selectionKey={selection?.key}
           onJump={handleJump}
+          onSelectEntry={(key) => setSelection({ kind: 'entry', key })}
+          onClearSelection={() => setSelection(null)}
+          onNewEntry={(type, allowedKinds) =>
+            setPendingNew({ kind: 'codex', type, allowedKinds })
+          }
           onSaved={onSaved}
           onDeleted={() => setSelection(null)}
           openAssistant={openAssistant}
@@ -1020,10 +1029,12 @@ function TomeLensMenu({
   data,
   tomeLens,
   onSelectTomeLens,
+  hidden = false,
 }: {
   data: DumpPayload;
   tomeLens: string | null;
   onSelectTomeLens: (id: string | null) => void;
+  hidden?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -1034,6 +1045,8 @@ function TomeLensMenu({
   useEffect(() => {
     if (!open) setQuery('');
   }, [open]);
+
+  if (hidden) return null;
 
   const activeTome = useMemo(
     () => (tomeLens ? data.tomes.find((t) => t.id === tomeLens) ?? null : null),
@@ -1185,12 +1198,14 @@ function SectionLensMenu({
   onSelectSection,
   data,
   visibleEntries,
+  lensesVersion = 0,
   onComposeLens,
 }: {
   section: Section;
   onSelectSection: (s: Section) => void;
   data: DumpPayload;
   visibleEntries: DumpEntry[];
+  lensesVersion?: number;
   onComposeLens: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -1203,7 +1218,7 @@ function SectionLensMenu({
     if (!open) setQuery('');
   }, [open]);
 
-  const sections = getSections();
+  const sections = useMemo(() => getSections(), [lensesVersion]);
   const activeMeta =
     sections.find((s) => s.id === section) ?? sections[0]!;
   const ActiveIcon = activeMeta.icon;

@@ -24,6 +24,9 @@ interface EntryViewProps {
   onAsk?: () => void;
   /** Called after the entry's file is deleted; parent should clear selection. */
   onDeleted?: () => void;
+  /** Optional back button callback (e.g. return to custom Table/Kanban Lens). */
+  onBack?: () => void;
+  backLabel?: string;
 }
 
 /**
@@ -41,6 +44,8 @@ export function EntryView({
   onSaved,
   onAsk,
   onDeleted,
+  onBack,
+  backLabel,
 }: EntryViewProps) {
   const [editing, setEditing] = useState(false);
   const [renaming, setRenaming] = useState(false);
@@ -72,6 +77,16 @@ export function EntryView({
   return (
     <div className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden animate-panel-enter">
       <header className="shrink-0 flex-wrap px-4 py-2.5 border-b border-border/80 bg-card/40 backdrop-blur-md flex items-center gap-3">
+        {onBack && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onBack}
+            title={backLabel ? `Back to ${backLabel}` : 'Back to overview'}
+          >
+            ← {backLabel ?? 'Back'}
+          </Button>
+        )}
         <div className="flex-1 min-w-0">
           <div className="font-mono text-[11px] text-muted-foreground truncate">
             {entry.relPath}

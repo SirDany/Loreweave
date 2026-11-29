@@ -26,11 +26,15 @@ groupBy: status                # group rows by this property
 sortBy: name                   # default sort key
 fields: [name, role, home]     # columns/fields to show
 editable: true                 # opt in to drag-and-drop edits
+hidden: false                  # set true to hide a built-in Lens for this Saga
+order: 1                       # lower values appear earlier in navigation
 ```
 
 User-defined Lenses live at `<saga>/.loreweave/lenses/<id>.yaml`. The
 filename stem must match the manifest's `id`. Saga manifests with the
-same `id` as a built-in win — the original is shadowed.
+same `id` as a built-in win — the original is shadowed. Setting
+`hidden: true` on a built-in id (for example `id: story` + `hidden: true`)
+hides unused sections in non-fiction or notes-only Sagas.
 
 Loreweave loads saga lenses via `lw lenses <saga> --json` and registers
 them on every `useSaga.reload()`. From the UI, **Actions → Compose
@@ -57,6 +61,7 @@ is persisted to the entry's frontmatter). Read-only by default.
 | `traces`       | TracesList (ideas, todos, sticky notes).       |
 | `versions`     | Git versions panel (branches, commits).        |
 | `kanban`       | **Contributed** — buckets entries by a property (Phase 4 reference contribution). |
+| `table`        | **Contributed** — sortable, filterable table overview of entries and properties. |
 
 ## Contributing a renderer
 

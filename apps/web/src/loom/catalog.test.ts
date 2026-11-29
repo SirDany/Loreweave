@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { _resetCatalogBoot, activeLenses, bootLensCatalog } from './catalog.js';
+import { getSections } from '../state/sections.js';
+import {
+  _resetCatalogBoot,
+  activeLenses,
+  applySagaLenses,
+  bootLensCatalog,
+} from './catalog.js';
 import {
   _resetLoom,
   getLensManifest,
@@ -67,5 +73,31 @@ describe('Loom lens catalog', () => {
     expect(getLensManifest('northern-characters')?.kinds).toEqual([
       'character',
     ]);
+  });
+
+  it('applySagaLenses resets prior saga lenses, merges hidden overrides, and respects order', () => {
+    bootLensCatalog();
+    applySagaLenses([
+      { id: 'old-lens', name: 'Old', renderer: 'list' },
+    ]);
+    expect(getLensManifest('old-lens')).toBeDefined();
+
+    // Switching to another saga removes old-lens and applies new overrides cleanly.
+    applySagaLenses([
+      { id: 'story', hidden: true },
+      { id: 'lexicon', hidden: true },
+      { id: 'overview', name: 'Overview', renderer: 'table', order: 1 },
+    ]);
+
+    expect(getLensManifest('old-lens')).toBeUndefined();
+    const story = getLensManifest('story');
+    expect(story?.hidden).toBe(true);
+    expect(story?.name).toBe('Story');
+    expect(story?.renderer).toBe('prose');
+
+    const sectionIds = getSections().map((s) => s.id);
+    expect(sectionIds[0]).toBe('overview');
+    expect(sectionIds).not.toContain('story');
+    expect(sectionIds).not.toContain('lexicon');
   });
 });

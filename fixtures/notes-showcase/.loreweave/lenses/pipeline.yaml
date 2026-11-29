@@ -1,0 +1,15 @@
+id: pipeline
+name: Project Pipeline
+icon: KanbanSquare
+renderer: kanban
+description: Drag-and-drop board tracking ideas and projects by stage.
+order: 2
+kinds:
+  - idea
+  - project
+groupBy: stage
+fields:
+  - domain
+  - effort
+  - priority
+editable: true

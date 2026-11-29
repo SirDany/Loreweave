@@ -61,8 +61,16 @@ describe('lw lenses', () => {
     );
   });
 
-  it('rejects manifest missing renderer', async () => {
+  it('rejects manifest missing renderer when not hidden', async () => {
     await writeLens(tmp, 'broken', `id: broken\nname: X\n`);
     await expect(lensesCmd(tmp, { json: true })).rejects.toThrow(/renderer/);
+  });
+
+  it('allows minimal hidden override without name or renderer', async () => {
+    await writeLens(tmp, 'story', `id: story\nhidden: true\n`);
+    await lensesCmd(tmp, { json: true });
+    const parsed = JSON.parse(logs.join('\n'));
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0]).toMatchObject({ id: 'story', hidden: true });
   });
 });

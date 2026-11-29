@@ -15,7 +15,8 @@ import {
   jumpToTarget,
   relatedTracesFor,
 } from '../lib/saga-helpers.js';
-import type { Section, Selection } from './types.js';
+import { getSections } from './sections.js';
+import { BUILTIN_SECTIONS, type Section, type Selection } from './types.js';
 import type { ChatContextAttachment } from './useChat.js';
 import { loadSagaMemory, saveSagaMemory, useSaga } from './useSaga.js';
 
@@ -42,7 +43,8 @@ export interface PendingRename {
 export type PendingNew =
   | {
       kind: 'codex';
-      type: 'character' | 'location' | 'concept' | 'lore' | 'waypoint';
+      type: string;
+      allowedKinds?: string[];
     }
   | { kind: 'term' }
   | { kind: 'sigil' }
@@ -151,6 +153,7 @@ export function useApp() {
 
   const prevSagaRef = useRef<string>(saga.sagaPath);
   const userNavigatedRef = useRef<boolean>(false);
+  const needsDefaultSectionRef = useRef<boolean>(false);
 
   const changeSelection = useCallback(
     (
@@ -173,6 +176,7 @@ export function useApp() {
       prevSagaRef.current = trimmed;
       saga.setSagaPath(trimmed);
       const mem = loadSagaMemory(trimmed);
+      needsDefaultSectionRef.current = !mem?.section;
       setNavLocation({
         section: mem?.section ?? 'codex',
         selection: mem?.selection ?? null,
@@ -214,6 +218,7 @@ export function useApp() {
     if (prevSagaRef.current !== saga.sagaPath) {
       prevSagaRef.current = saga.sagaPath;
       const mem = loadSagaMemory(saga.sagaPath);
+      needsDefaultSectionRef.current = !mem?.section;
       setNavLocation({
         section: mem?.section ?? 'codex',
         selection: mem?.selection ?? null,
@@ -238,6 +243,24 @@ export function useApp() {
     });
   }, [saga.sagaPath, saga.tomeLens, section, selection, setNavLocation]);
 
+  // Ensure active section stays valid when saga lenses load (e.g. hidden sections or custom first lens).
+  useEffect(() => {
+    if (saga.loadedPath !== saga.sagaPath || saga.lensesVersion === 0) return;
+    const sections = getSections();
+    if (sections.length === 0) return;
+    if (needsDefaultSectionRef.current) {
+      needsDefaultSectionRef.current = false;
+      const firstId = sections[0]!.id;
+      if (firstId !== section) {
+        setNavLocation({ section: firstId, selection: null });
+        return;
+      }
+    }
+    if (!sections.some((s) => s.id === section)) {
+      setNavLocation({ section: sections[0]!.id, selection: null });
+    }
+  }, [saga.lensesVersion, saga.loadedPath, saga.sagaPath, section, setNavLocation]);
+
   // Clear stale selection only once dump() for the active sagaPath has landed.
   useEffect(() => {
     const data = saga.data;
@@ -253,13 +276,19 @@ export function useApp() {
 
   const handleJump = useCallback<Jumper>((loc) => {
     userNavigatedRef.current = true;
-    const targetSection =
+    const rawTarget =
       loc.kind === 'chapter' ? 'story' : entryTypeToSection(loc.key);
+    const sections = getSections();
+    const targetSection = sections.some((s) => s.id === rawTarget)
+      ? rawTarget
+      : sections.some((s) => s.id === section)
+        ? section
+        : (sections[0]?.id ?? rawTarget);
     setNavLocation({
       section: targetSection,
       selection: { kind: loc.kind, key: loc.key },
     });
-  }, [setNavLocation]);
+  }, [section, setNavLocation]);
 
   const handleJumpToTarget = useCallback((target: string) => {
     userNavigatedRef.current = true;
@@ -269,11 +298,18 @@ export function useApp() {
   /**
    * User-driven section change (Grimoire nav). Clears the selection
    * if the currently-selected entry/chapter doesn't belong to the
-   * new section.
+   * new section, or when re-selecting an active custom lens.
    */
   const changeSection = useCallback(
     (s: Section) => {
       userNavigatedRef.current = true;
+      const isBuiltin = BUILTIN_SECTIONS.includes(
+        s as (typeof BUILTIN_SECTIONS)[number],
+      );
+      if (s === section && !isBuiltin && selection) {
+        setNavLocation({ section: s, selection: null });
+        return;
+      }
       setNavLocation({
         section: s,
         selection:
@@ -284,7 +320,7 @@ export function useApp() {
             : null,
       });
     },
-    [selection, setNavLocation],
+    [section, selection, setNavLocation],
   );
 
   // Derived values — only meaningful once `saga.data` is loaded.

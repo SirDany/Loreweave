@@ -52,9 +52,11 @@ tmp/
 .cache/
 
 # --- Loreweave local state --------------------------------------------------
-# Ingest staging and other per-saga runtime scratch.
-sagas/**/.loreweave/
-fixtures/**/.loreweave/
+# Ingest staging and other per-saga runtime scratch, while keeping Lenses tracked.
+sagas/**/.loreweave/*
+!sagas/**/.loreweave/lenses/
+fixtures/**/.loreweave/*
+!fixtures/**/.loreweave/lenses/
 
 # --- Rust / Tauri ----------------------------------------------------------
 apps/desktop/src-tauri/target/

@@ -1,18 +1,33 @@
 import {
+  Archive,
+  Bookmark,
   BookOpen,
+  CheckSquare,
+  Compass,
+  Database,
   FileText,
+  FolderKanban,
   GitBranch,
+  Inbox,
+  KanbanSquare,
+  Layers,
+  LayoutGrid,
   Library,
+  Lightbulb,
+  List,
   Network,
   ShieldAlert,
   Sparkles,
+  StickyNote,
+  Table,
   Tags,
   Waypoints,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 import type { DumpEntry, DumpPayload } from '../lib/lw.js';
+import { filterLensEntries } from '../loom/contrib/lens-utils.js';
 import type { LensManifest } from '../loom/manifest.js';
-import { listLensManifests } from '../loom/registry.js';
+import { getLensManifest, listLensManifests } from '../loom/registry.js';
 import type { Section } from './types.js';
 
 export interface SectionMeta {
@@ -23,20 +38,34 @@ export interface SectionMeta {
 }
 
 const ICON_MAP: Record<string, ComponentType<{ className?: string }>> = {
+  Archive,
+  Bookmark,
   BookOpen,
+  CheckSquare,
+  Compass,
+  Database,
   FileText,
+  FolderKanban,
   GitBranch,
+  Inbox,
+  KanbanSquare,
+  Layers,
+  LayoutGrid,
   Library,
+  Lightbulb,
+  List,
   Network,
   ShieldAlert,
   Sparkles,
+  StickyNote,
+  Table,
   Tags,
   Waypoints,
 };
 
 /**
  * Hardcoded fallback ordering for built-in lenses. Saga-defined lenses
- * append after built-ins in registration order.
+ * append after built-ins in registration order unless `order` is set.
  */
 const BUILTIN_ORDER = [
   'story',
@@ -63,25 +92,26 @@ function manifestToSection(m: LensManifest): SectionMeta {
 
 /**
  * Active Grimoire sections — derived from the Loom's Lens manifest
- * registry. Built-in lenses come first in their canonical order;
- * saga-defined lenses follow in registration order.
+ * registry. Filters out `hidden: true` lenses (falling back to the first
+ * manifest if everything were hidden) and sorts by `order` when provided.
  */
 export function getSections(): SectionMeta[] {
   const all = listLensManifests();
-  const byId = new Map(all.map((m) => [m.id, m]));
-  const out: SectionMeta[] = [];
-  const seen = new Set<string>();
-  for (const id of BUILTIN_ORDER) {
-    const m = byId.get(id);
-    if (m) {
-      out.push(manifestToSection(m));
-      seen.add(id);
-    }
-  }
-  for (const m of all) {
-    if (!seen.has(m.id)) out.push(manifestToSection(m));
-  }
-  return out;
+  const visible = all.filter((m) => !m.hidden);
+  const pool = visible.length > 0 ? visible : all;
+
+  const builtinRank = new Map<string, number>();
+  BUILTIN_ORDER.forEach((id, idx) => {
+    builtinRank.set(id, (idx + 1) * 10);
+  });
+
+  const ranked = pool.map((m, idx) => ({
+    manifest: m,
+    order: m.order ?? builtinRank.get(m.id) ?? 100 + idx,
+    idx,
+  }));
+  ranked.sort((a, b) => a.order - b.order || a.idx - b.idx);
+  return ranked.map((r) => manifestToSection(r.manifest));
 }
 
 /**
@@ -91,7 +121,7 @@ export function getSections(): SectionMeta[] {
  */
 export const SECTIONS: SectionMeta[] = getSections();
 
-/** Live item count badge shown for built-in Grimoire/Header sections. */
+/** Live item count badge shown for built-in and custom Grimoire/Header sections. */
 export function getSectionCount(
   id: Section,
   data: DumpPayload,
@@ -101,8 +131,8 @@ export function getSectionCount(
     case 'story':
       return data.tomes.reduce((acc, t) => acc + t.chapters.length, 0);
     case 'codex':
-      return visibleEntries.filter((e) =>
-        ['character', 'location', 'concept', 'lore', 'waypoint'].includes(e.type),
+      return visibleEntries.filter(
+        (e) => e.type !== 'term' && e.type !== 'sigil',
       ).length;
     case 'lexicon':
       return visibleEntries.filter((e) => e.type === 'term').length;
@@ -118,7 +148,10 @@ export function getSectionCount(
       return data.diagnostics.length;
     case 'versions':
       return null;
-    default:
-      return null;
+    default: {
+      const m = getLensManifest(id);
+      if (!m) return null;
+      return filterLensEntries(visibleEntries, m).length;
+    }
   }
 }

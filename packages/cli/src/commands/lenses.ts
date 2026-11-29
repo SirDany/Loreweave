@@ -18,6 +18,8 @@ interface LensManifestRaw {
   sortBy?: string;
   fields?: string[];
   editable?: boolean;
+  hidden?: boolean;
+  order?: number;
 }
 
 interface LensRecord extends LensManifestRaw {
@@ -58,11 +60,13 @@ async function readLensFiles(saga: string): Promise<LensRecord[]> {
     if (!m.id || !/^[a-z][a-z0-9-]*$/.test(m.id)) {
       throw new Error(`lens file ${file} missing valid kebab-case id`);
     }
-    if (!m.name) {
-      throw new Error(`lens file ${file} missing name`);
-    }
-    if (!m.renderer) {
-      throw new Error(`lens file ${file} missing renderer`);
+    if (!m.hidden) {
+      if (!m.name) {
+        throw new Error(`lens file ${file} missing name`);
+      }
+      if (!m.renderer) {
+        throw new Error(`lens file ${file} missing renderer`);
+      }
     }
     const expected = path.basename(e.name, path.extname(e.name));
     if (m.id !== expected) {
@@ -92,7 +96,8 @@ export async function lensesCmd(
     return;
   }
   for (const m of list) {
-    console.log(`${m.id}  ${m.name}  [${m.renderer}]`);
+    const tag = m.hidden ? '[hidden]' : `[${m.renderer}]`;
+    console.log(`${m.id}  ${m.name ?? m.id}  ${tag}`);
     if (m.description) console.log(`  ${m.description}`);
     if (m.kinds?.length) console.log(`  kinds: ${m.kinds.join(', ')}`);
     if (m.groupBy) console.log(`  groupBy: ${m.groupBy}`);

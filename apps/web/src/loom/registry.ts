@@ -43,9 +43,30 @@ export function listLenses(): LoomEntry[] {
   return Array.from(REGISTRY.values());
 }
 
-/** Register a Lens manifest. Last write wins (saga overrides built-in). */
-export function registerLensManifest(manifest: LensManifest): void {
-  LENSES.set(manifest.id, manifest);
+/**
+ * Register a Lens manifest. Last write wins (saga overrides built-in).
+ * Partial saga overrides (e.g. `{ id: 'story', hidden: true }`) inherit
+ * missing metadata from the existing manifest so they remain well-formed.
+ */
+export function registerLensManifest(
+  manifest: Partial<LensManifest> & Pick<LensManifest, 'id'>,
+): void {
+  const prev = LENSES.get(manifest.id);
+  const merged: LensManifest = prev
+    ? {
+        ...prev,
+        ...manifest,
+        name: manifest.name || prev.name,
+        renderer: manifest.renderer || prev.renderer,
+        icon: manifest.icon ?? prev.icon,
+        description: manifest.description ?? prev.description,
+      }
+    : {
+        name: manifest.id,
+        renderer: 'list',
+        ...manifest,
+      };
+  LENSES.set(manifest.id, merged);
 }
 
 export function getLensManifest(id: string): LensManifest | undefined {
@@ -54,6 +75,11 @@ export function getLensManifest(id: string): LensManifest | undefined {
 
 export function listLensManifests(): LensManifest[] {
   return Array.from(LENSES.values());
+}
+
+/** Clear only registered Lens manifests while keeping registered renderers intact. */
+export function clearLensManifests(): void {
+  LENSES.clear();
 }
 
 /** Test-only: clear the registry between cases. */

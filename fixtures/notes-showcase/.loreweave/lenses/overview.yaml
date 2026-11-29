@@ -1,0 +1,20 @@
+id: overview
+name: Overview
+icon: Table
+renderer: table
+description: Sortable, filterable overview across all ideas, projects, and notes.
+order: 1
+kinds:
+  - idea
+  - project
+  - note
+groupBy: stage
+sortBy: name
+fields:
+  - name
+  - type
+  - stage
+  - domain
+  - effort
+  - priority
+  - tags

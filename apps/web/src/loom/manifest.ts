@@ -47,4 +47,8 @@ export interface LensManifest {
    * `onMove` callback on the renderer. Defaults to false (read-only).
    */
   editable?: boolean;
+  /** Hide this Lens from the Grimoire and Section switcher for this Saga. */
+  hidden?: boolean;
+  /** Explicit display ordering in navigation (lower values appear first). */
+  order?: number;
 }

@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { DumpEntry, DumpPayload } from '../lib/lw.js';
+import type { DumpEntry, DumpPayload, KindInfo } from '../lib/lw.js';
 import type { Jumper } from '../lib/saga-helpers.js';
 import { playRadialTick, playSwitch } from '../lib/sound.js';
 import { cn } from '../lib/utils.js';
@@ -23,11 +23,14 @@ interface GrimoireProps {
   onSectionChange: (s: Section) => void;
   data: DumpPayload;
   visibleEntries: DumpEntry[];
+  kinds?: KindInfo[];
+  lensesVersion?: number;
   selection: Selection | null;
   onSelect: (s: Selection) => void;
+  onClearSelection?: () => void;
   onRename: (entry: DumpEntry) => void;
   onJump?: Jumper;
-  onNewCodex?: (type: string) => void;
+  onNewCodex?: (type: string, allowedKinds?: string[]) => void;
   onNewTerm?: () => void;
   onNewSigil?: () => void;
   onNewChapter?: () => void;
@@ -58,8 +61,11 @@ export function Grimoire({
   onSectionChange,
   data,
   visibleEntries,
+  kinds = [],
+  lensesVersion = 0,
   selection,
   onSelect,
+  onClearSelection,
   onRename,
   onJump,
   onNewCodex,
@@ -70,7 +76,7 @@ export function Grimoire({
   collapsed: controlledCollapsed,
   onToggleCollapsed,
 }: GrimoireProps) {
-  const sections = getSections();
+  const sections = useMemo(() => getSections(), [lensesVersion]);
   const [wheelOpen, setWheelOpen] = useState(false);
   const [hoveredSection, setHoveredSection] = useState<Section | null>(null);
   const [internalCollapsed, setInternalCollapsed] = useState<boolean>(() => loadCollapsed());
@@ -428,8 +434,10 @@ export function Grimoire({
               section={section}
               data={data}
               visibleEntries={visibleEntries}
+              kinds={kinds}
               selection={selection}
               onSelect={onSelect}
+              onClearSelection={onClearSelection}
               onRename={onRename}
               onJump={onJump}
               onNewCodex={onNewCodex}
